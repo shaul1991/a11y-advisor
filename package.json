@@ -1,0 +1,46 @@
+{
+  "name": "a11y-advisor",
+  "mcpName": "io.github.shaul1991/a11y-advisor",
+  "version": "0.1.0",
+  "description": "Free, zero-key web accessibility (WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS) audit CLI, local stdio MCP server, Chrome Extension, and AI consulting prompt generator.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaul1991/a11y-advisor.git"
+  },
+  "homepage": "https://shaul1991.github.io/a11y-advisor/",
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "wcag",
+    "wcag-2.2",
+    "kwcag",
+    "eaa",
+    "ada",
+    "jis-x-8341-3",
+    "mcp",
+    "ai-consulting",
+    "cli",
+    "chrome-extension"
+  ],
+  "bin": {
+    "a11y-advisor": "bin/a11y-advisor.mjs"
+  },
+  "files": [
+    "bin/*.mjs",
+    "src/**/*.mjs",
+    "README.md",
+    "README.ko.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node bin/a11y-advisor.mjs check",
+    "mcp": "node bin/a11y-advisor.mjs mcp",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

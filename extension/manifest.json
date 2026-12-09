@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "a11y-advisor — Live Accessibility & AI Consulting",
+  "short_name": "a11y-advisor",
+  "version": "0.1.0",
+  "description": "Audit live pages for WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS contrast, target size, and DOM accessibility, then copy AI fix prompts.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "a11y-advisor"
+  }
+}

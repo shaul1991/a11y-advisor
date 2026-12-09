@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { auditHtml } from '../src/core/html-audit.mjs';
+import { generateConsultingPrompt, renderHtmlReport } from '../src/core/consulting.mjs';
+import { validatePublicUrl, isPrivateIp } from '../src/core/fetch-safe.mjs';
+import { RULES, STANDARDS, listRulesByStandard } from '../src/core/standards.mjs';
+import { handleRpcMessage } from '../src/mcp/server.mjs';
+
+const execFileAsync = promisify(execFile);
+const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
+
+test('clean accessible HTML document scores 100 with zero findings', () => {
+  const html = `<!doctype html>
+  <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accessible Demo Page</title>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to main content</a>
+    <header><nav><a href="/pricing">View pricing</a></nav></header>
+    <main id="main">
+      <h1>Welcome</h1>
+      <h2>Details</h2>
+      <img src="chart.png" alt="Quarterly accessibility compliance growth chart" />
+      <form>
+        <label for="email">Work Email</label>
+        <input id="email" type="email" />
+        <button type="submit">Subscribe</button>
+      </form>
+      <table>
+        <tr><th scope="col">Standard</th><th scope="col">Region</th></tr>
+        <tr><td>WCAG 2.2</td><td>Global</td></tr>
+      </table>
+    </main>
+  </body>
+  </html>`;
+
+  const res = auditHtml(html, { url: 'https://example.com/' });
+  assert.equal(res.summary.score, 100);
+  assert.equal(res.summary.grade, 'A');
+  assert.equal(res.findings.length, 0);
+});
+
+test('inaccessible HTML triggers expected rules with compliance mappings', () => {
+  const badHtml = `<!doctype html>
+  <html>
+  <head>
+    <meta name="viewport" content="width=device-width, user-scalable=no, maximum-scale=1.0" />
+  </head>
+  <body>
+    <header><nav><a href="/more">More</a><a href="/icon"></a></nav></header>
+    <h3>Skipped heading</h3>
+    <img src="hero.png" />
+    <img src="photo.jpg" alt="IMG_2026.png" />
+    <input type="text" name="q" />
+    <button><svg></svg></button>
+    <div tabindex="3">Hijacked tab order</div>
+    <div aria-hidden="true"><button>Ghost button</button></div>
+    <div id="dup">A</div><div id="dup">B</div>
+    <iframe src="https://example.com/embed"></iframe>
+    <table><tr><td>Cell without header</td></tr></table>
+    <video autoplay src="promo.mp4"></video>
+  </body>
+  </html>`;
+
+  const res = auditHtml(badHtml);
+  const ids = new Set(res.findings.map((f) => f.ruleId));
+  for (const expected of [
+    'html-has-lang',
+    'document-title',
+    'meta-viewport-zoom',
+    'img-alt',
+    'img-alt-suspicious',
+    'form-label',
+    'button-name',
+    'link-name',
+    'link-ambiguous',
+    'landmark-main',
+    'skip-link',
+    'heading-h1',
+    'tabindex-positive',
+    'aria-hidden-focus',
+    'duplicate-id',
+    'iframe-title',
+    'table-headers',
+    'media-autoplay'
+  ]) {
+    assert.ok(ids.has(expected), `Expected rule ${expected} to be flagged`);
+  }
+  assert.ok(res.summary.score < 50);
+  assert.ok(res.summary.bySeverity.critical >= 4);
+});
+
+test('AI consulting prompt includes KWCAG 2.2 mapping and manual checklist in Korean', () => {
+  const res = auditHtml('<button></button><img src="a.png">');
+  const prompt = generateConsultingPrompt(res, { lang: 'ko', standard: 'kwcag' });
+  assert.match(prompt, /KWCAG 2\.2/);
+  assert.match(prompt, /1\.1\.1 적절한 대체 텍스트 제공/);
+  assert.match(prompt, /수동 검토 체크리스트/);
+  assert.match(prompt, /Before \/ After/);
+
+  const htmlReport = renderHtmlReport(res, { lang: 'ko', standard: 'kwcag' });
+  assert.match(htmlReport, /<html lang="ko">/);
+  assert.match(htmlReport, /AI 컨설팅 프롬프트 복사/);
+});
+
+test('SSRF protection blocks localhost, private IPs, metadata, and non-http schemes', async () => {
+  assert.equal(isPrivateIp('127.0.0.1'), true);
+  assert.equal(isPrivateIp('169.254.169.254'), true);
+  assert.equal(isPrivateIp('10.0.0.5'), true);
+  assert.equal(isPrivateIp('192.168.1.10'), true);
+  assert.equal(isPrivateIp('::1'), true);
+  assert.equal(isPrivateIp('93.184.216.34'), false);
+
+  await assert.rejects(() => validatePublicUrl('http://127.0.0.1:8080/', { resolveDns: false }));
+  await assert.rejects(() => validatePublicUrl('http://localhost/admin', { resolveDns: false }));
+  await assert.rejects(() => validatePublicUrl('http://169.254.169.254/latest/meta-data/', { resolveDns: false }));
+  await assert.rejects(() => validatePublicUrl('file:///etc/passwd', { resolveDns: false }));
+  const ok = await validatePublicUrl('https://93.184.216.34/', { resolveDns: false });
+  assert.equal(ok, 'https://93.184.216.34/');
+});
+
+test('all 5 standards and 22 rules are consistently mapped', () => {
+  assert.equal(Object.keys(STANDARDS).length, 5);
+  assert.equal(Object.keys(RULES).length, 22);
+  const kwcagList = listRulesByStandard('kwcag');
+  assert.equal(kwcagList.length, 22);
+  assert.ok(kwcagList.every((r) => Boolean(r.standardRef && r.title.en && r.title.ko)));
+});
+
+test('MCP JSON-RPC handler supports initialize, tools/list, audit_html, and get_standard_mapping', async () => {
+  const initRes = await handleRpcMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
+  assert.equal(initRes.result.serverInfo.name, 'a11y-advisor');
+
+  const listRes = await handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+  const toolNames = listRes.result.tools.map((t) => t.name);
+  assert.deepEqual(toolNames, ['audit_url', 'audit_html', 'get_standard_mapping']);
+
+  const callRes = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 3,
+    method: 'tools/call',
+    params: {
+      name: 'audit_html',
+      arguments: { html: '<img src="x.png">', lang: 'ko', standard: 'kwcag' }
+    }
+  });
+  const parsed = JSON.parse(callRes.result.content[0].text);
+  assert.equal(parsed.audit.findings[0].ruleId, 'img-alt');
+  assert.match(parsed.consultingPrompt, /KWCAG 2\.2/);
+});
+
+test('Chrome Extension manifest meets MV3 and Chrome Web Store 132-char description limit', async () => {
+  const raw = await fs.readFile(path.join(ROOT, 'extension/manifest.json'), 'utf8');
+  const manifest = JSON.parse(raw);
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.description.length <= 132, `Description too long: ${manifest.description.length}`);
+  assert.deepEqual(manifest.permissions, ['activeTab', 'scripting']);
+});
+
+test('CLI check runs on docs/index.html and passes CI gate with score 100', async () => {
+  const { stdout } = await execFileAsync(process.execPath, [
+    path.join(ROOT, 'bin/a11y-advisor.mjs'),
+    'check',
+    path.join(ROOT, 'docs/index.html'),
+    '--json',
+    '--min-score',
+    '90',
+    '--fail-on',
+    'critical'
+  ]);
+  const parsed = JSON.parse(stdout);
+  assert.equal(parsed.summary.score, 100);
+  assert.equal(parsed.findings.length, 0);
+});

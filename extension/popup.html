@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>a11y-advisor</title>
+  <style>
+    :root { --bg:#0d1326; --panel:#161f3b; --text:#eef2ff; --muted:#9fb0d6; --border:#2a3763; --accent:#5a78ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; width:400px; min-height:460px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); font-size:13px; }
+    header { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--border); }
+    header h1 { margin:0; font-size:15px; }
+    .lang-btn { background:#202c54; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px; }
+    main { padding:12px 14px 16px; }
+    .score-box { display:flex; align-items:center; justify-content:space-between; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; }
+    .score { font-size:28px; font-weight:800; }
+    .badges { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px; }
+    .badge { font-size:11px; padding:2px 7px; border-radius:999px; background:#1f2b52; color:#c8d6ff; }
+    .actions { display:flex; gap:8px; margin-bottom:12px; }
+    .btn { flex:1; background:var(--accent); color:#fff; border:none; border-radius:8px; padding:8px 10px; font-weight:600; cursor:pointer; font-size:12px; }
+    .btn.secondary { background:#22305c; }
+    .list { max-height:240px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+    .item { background:var(--panel); border:1px solid var(--border); border-left:3px solid #feca57; border-radius:8px; padding:8px 10px; }
+    .item.critical { border-left-color:#ff5d73; }
+    .item.serious { border-left-color:#ff9f43; }
+    .item-title { font-weight:600; margin-bottom:3px; }
+    .item-meta { color:var(--muted); font-size:11px; }
+    .status { color:var(--muted); font-size:12px; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>a11y-advisor <small style="color:#9fb0d6">v0.1.0</small></h1>
+    <button id="langToggle" class="lang-btn" type="button">한국어</button>
+  </header>
+  <main>
+    <div class="score-box">
+      <div>
+        <div id="scoreVal" class="score">--</div>
+        <div id="scoreSub" style="color:#9fb0d6;font-size:12px">Scanning live DOM...</div>
+      </div>
+      <div id="counts" style="text-align:right;font-size:12px;color:#9fb0d6"></div>
+    </div>
+    <div class="badges">
+      <span class="badge">WCAG 2.2 AA</span>
+      <span class="badge">KWCAG 2.2</span>
+      <span class="badge">EAA</span>
+      <span class="badge">ADA</span>
+      <span class="badge">JIS X 8341-3</span>
+    </div>
+    <div class="actions">
+      <button id="copyPrompt" class="btn" type="button">Copy AI Consulting Prompt</button>
+      <button id="toggleHighlight" class="btn secondary" type="button">Highlight DOM</button>
+    </div>
+    <div id="findingsList" class="list"></div>
+    <div id="statusMsg" class="status"></div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

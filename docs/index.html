@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>a11y-advisor — Free Web Accessibility Audit & AI Consulting (WCAG 2.2 · KWCAG 2.2 · EAA · ADA)</title>
+  <meta name="description" content="Free, zero-key web accessibility audit CLI, local MCP server, Chrome Extension, and AI consulting prompt generator mapped to WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS X 8341-3." />
+  <style>
+    :root { --bg:#0a0f1f; --panel:#121a34; --text:#eef2ff; --muted:#9fb0d6; --border:#27345f; --accent:#5a78ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+    .skip { position:absolute; left:-9999px; }
+    .skip:focus { position:fixed; left:12px; top:12px; z-index:99; background:#fff; color:#000; padding:8px 12px; border-radius:6px; }
+    header, main, footer { max-width:960px; margin:0 auto; padding:24px 20px; }
+    header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+    .brand { font-weight:800; font-size:18px; }
+    .pill { display:inline-block; font-size:12px; padding:3px 10px; border-radius:999px; background:#1c2852; color:#c7d6ff; margin-right:6px; margin-bottom:6px; }
+    .hero { padding:40px 0 24px; }
+    h1 { font-size:clamp(28px,4vw,42px); line-height:1.2; margin:0 0 14px; }
+    .lead { color:var(--muted); font-size:17px; max-width:720px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin:28px 0; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; }
+    pre { background:#060a14; border:1px solid var(--border); border-radius:10px; padding:14px; overflow:auto; font-size:13px; }
+    .cta { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding:10px 16px; border-radius:8px; font-weight:600; margin-right:8px; margin-top:8px; }
+    .cta.sec { background:#1d2a54; }
+    button.lang { background:#1d2a54; color:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 12px; cursor:pointer; }
+    a { color:#8fb0ff; }
+    footer { border-top:1px solid var(--border); color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header>
+    <div class="brand">a11y-advisor <span class="pill">v0.1.0</span></div>
+    <button id="langBtn" class="lang" type="button">한국어</button>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div>
+        <span class="pill">WCAG 2.2 AA</span>
+        <span class="pill">KWCAG 2.2</span>
+        <span class="pill">EAA (EN 301 549)</span>
+        <span class="pill">US ADA</span>
+        <span class="pill">JIS X 8341-3</span>
+      </div>
+      <h1 data-en="Zero-Key Web Accessibility Audit &amp; AI Consulting" data-ko="API 키 없는 웹 접근성 자동 감사 &amp; AI 컨설팅">Zero-Key Web Accessibility Audit &amp; AI Consulting</h1>
+      <p class="lead" data-en="Deterministic WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS checks across CLI, local stdio MCP server, and live-DOM Chrome Extension — with copy-ready AI remediation prompts." data-ko="CLI · 로컬 MCP 서버 · 실제 DOM/명도 대비 Chrome Extension으로 WCAG 2.2 · KWCAG 2.2 · EAA · ADA · JIS 접근성을 점검하고, Claude·Codex·Cursor용 AI 수정 컨설팅 프롬프트를 즉시 생성합니다.">Deterministic WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS checks across CLI, local stdio MCP server, and live-DOM Chrome Extension — with copy-ready AI remediation prompts.</p>
+      <a class="cta" href="https://github.com/shaul1991/a11y-advisor">GitHub</a>
+      <a class="cta sec" href="https://search-visibility.js.org/">Sister Project: search-visibility</a>
+    </section>
+
+    <section class="grid" aria-label="Features">
+      <div class="card">
+        <h2 data-en="1. Global + Local Compliance" data-ko="1. 글로벌·로컬 5대 규제 매핑">1. Global + Local Compliance</h2>
+        <p data-en="Maps every violation to WCAG 2.2, Korean KWCAG 2.2, EU EAA, US ADA litigation risk, and Japanese JIS X 8341-3." data-ko="모든 위반 항목을 WCAG 2.2, 한국 KWCAG 2.2, 유럽 EAA, 미국 ADA 소송 리스크, 일본 JIS X 8341-3에 자동 매핑합니다.">Maps every violation to WCAG 2.2, Korean KWCAG 2.2, EU EAA, US ADA litigation risk, and Japanese JIS X 8341-3.</p>
+      </div>
+      <div class="card">
+        <h2 data-en="2. Live DOM Chrome Extension" data-ko="2. 실시간 DOM 크롬 익스텐션">2. Live DOM Chrome Extension</h2>
+        <p data-en="Measures actual computed color contrast (4.5:1 / 3:1), WCAG 2.2 touch target sizes (24×24px), and highlights failing elements on the page." data-ko="실제 렌더링된 화면에서 명도 대비(4.5:1 / 3:1), WCAG 2.2 터치 타깃 크기(24×24px)를 실측하고 페이지 내 위반 요소를 빨간 테두리로 표시합니다.">Measures actual computed color contrast (4.5:1 / 3:1), WCAG 2.2 touch target sizes (24×24px), and highlights failing elements on the page.</p>
+      </div>
+      <div class="card">
+        <h2 data-en="3. Zero-Key AI Consulting" data-ko="3. 무키(Zero-Key) AI 컨설팅">3. Zero-Key AI Consulting</h2>
+        <p data-en="Generates structured remediation prompts and manual-check checklists (~60% beyond automation) for Claude, Codex, Cursor, or ChatGPT." data-ko="외부 API 키 없이 Claude·Codex·Cursor에 바로 붙여넣을 수 있는 Before/After 수정 프롬프트와 수동 검토 체크리스트(~60% 영역)를 생성합니다.">Generates structured remediation prompts and manual-check checklists (~60% beyond automation) for Claude, Codex, Cursor, or ChatGPT.</p>
+      </div>
+    </section>
+
+    <section aria-label="Quick start">
+      <h2 data-en="Quick Start" data-ko="빠른 시작">Quick Start</h2>
+      <pre><code># 1. Audit any URL or local HTML file + generate AI consulting prompt
+npx a11y-advisor check https://example.com --lang ko --standard kwcag --prompt
+
+# 2. Export standalone HTML consulting report
+npx a11y-advisor check https://example.com --html a11y-report.html
+
+# 3. CI Gate (fail on critical issues or score &lt; 80)
+npx a11y-advisor check https://example.com --min-score 80 --fail-on critical
+
+# 4. Run local stdio MCP server for Claude Code / Codex / Cursor
+npx a11y-advisor mcp</code></pre>
+    </section>
+  </main>
+  <footer>
+    <span>MIT License · Built by <a href="https://github.com/shaul1991">shaul1991</a></span>
+    <span>Sister OSS: <a href="https://search-visibility.js.org/">search-visibility (SEO &amp; AI Search)</a></span>
+  </footer>
+  <script>
+    let lang = (navigator.language || '').startsWith('ko') ? 'ko' : 'en';
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.getElementById('langBtn').textContent = lang === 'ko' ? 'English' : '한국어';
+      document.querySelectorAll('[data-en]').forEach((el) => {
+        el.textContent = el.getAttribute(`data-${lang}`);
+      });
+    }
+    document.getElementById('langBtn').addEventListener('click', () => {
+      lang = lang === 'ko' ? 'en' : 'ko';
+      applyLang();
+    });
+    applyLang();
+  </script>
+</body>
+</html>

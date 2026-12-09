@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://shaul1991.github.io/a11y-advisor/sitemap.xml
+Sitemap: https://a11y-advisor.js.org/sitemap.xml

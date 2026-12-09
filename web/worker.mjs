@@ -81,7 +81,7 @@ export function renderLlmsFullTxt(siteOrigin) {
   return `${renderLlmsTxt(siteOrigin)}\n## CLI Commands\n- \`npx a11y-advisor check <url-or-file> [--lang en|ko|ja|zh|es] [--standard wcag|kwcag|eaa|ada|jis] [--prompt] [--json] [--html report.html]\`\n- \`npx a11y-advisor check <url> --crawl --max-pages 15\`\n- \`npx a11y-advisor check <url> --browser\` (optional Playwright live DOM contrast & target-size checks)\n- \`npx a11y-advisor mcp\` (local stdio MCP server: \`audit_url\`, \`crawl_site\`, \`audit_html\`, \`get_standard_mapping\`)\n\n## Standards Mapped (26 Rules)\n- WCAG 2.2 (AA)\n- KWCAG 2.2 (South Korea)\n- EAA / EN 301 549 (European Union)\n- US ADA Title II / III\n- JIS X 8341-3:2016 (Japan)\n`;
 }
 
-export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-advisor-web.shaul1991.workers.dev', assetBase = 'https://shaul1991.github.io/a11y-advisor' } = {}) {
+export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-advisor-web.shaul1991.workers.dev', assetBase = 'https://a11y-advisor.js.org' } = {}) {
   const canonicalUrl = `${siteOrigin.replace(/\/$/, '')}/`;
   const ogImage = `${assetBase.replace(/\/$/, '')}/og-image.png`;
   const iconUrl = `${assetBase.replace(/\/$/, '')}/icon-128.png`;
@@ -210,7 +210,7 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
       <div class="samples">
         <span>Try:</span>
         <button type="button" data-url="https://search-visibility.js.org/">search-visibility.js.org</button>
-        <button type="button" data-url="https://shaul1991.github.io/a11y-advisor/">a11y-advisor</button>
+        <button type="button" data-url="https://a11y-advisor.js.org/">a11y-advisor</button>
         <button type="button" data-url="https://example.com/">example.com</button>
       </div>
     </section>

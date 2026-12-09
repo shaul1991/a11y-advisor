@@ -64,14 +64,64 @@ function jsonResponse(data, status = 200) {
   });
 }
 
-export function renderLandingHtml({ apiBase = '' } = {}) {
+export function renderRobotsTxt(siteOrigin) {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${siteOrigin}/sitemap.xml\n`;
+}
+
+export function renderSitemapXml(siteOrigin) {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${siteOrigin}/</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n`;
+}
+
+export function renderLlmsTxt(siteOrigin) {
+  return `# a11y-advisor\n\n> Free, zero-key web accessibility (a11y) audit CLI, site crawler, local stdio MCP server, live web checklist, and Chrome Extension mapped to WCAG 2.2 AA, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.\n\n## Key Links\n- [Live Accessibility Checklist](${siteOrigin}/): Audit any public URL without installation and copy AI remediation prompts.\n- [GitHub Repository](https://github.com/shaul1991/a11y-advisor): Source code, CLI, MCP server, and MV3 Chrome Extension.\n- [npm Package](https://www.npmjs.com/package/a11y-advisor): Run via \`npx a11y-advisor check <url>\` or \`npx a11y-advisor mcp\`.\n- [Full Reference](${siteOrigin}/llms-full.txt): Complete rule list, CLI flags, and MCP tool schemas.\n- [Sister Project: search-visibility](https://search-visibility.js.org/): Free SEO & AI Search (GEO) visibility toolkit.\n`;
+}
+
+export function renderLlmsFullTxt(siteOrigin) {
+  return `${renderLlmsTxt(siteOrigin)}\n## CLI Commands\n- \`npx a11y-advisor check <url-or-file> [--lang en|ko|ja|zh|es] [--standard wcag|kwcag|eaa|ada|jis] [--prompt] [--json] [--html report.html]\`\n- \`npx a11y-advisor check <url> --crawl --max-pages 15\`\n- \`npx a11y-advisor check <url> --browser\` (optional Playwright live DOM contrast & target-size checks)\n- \`npx a11y-advisor mcp\` (local stdio MCP server: \`audit_url\`, \`crawl_site\`, \`audit_html\`, \`get_standard_mapping\`)\n\n## Standards Mapped (26 Rules)\n- WCAG 2.2 (AA)\n- KWCAG 2.2 (South Korea)\n- EAA / EN 301 549 (European Union)\n- US ADA Title II / III\n- JIS X 8341-3:2016 (Japan)\n`;
+}
+
+export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-advisor-web.shaul1991.workers.dev', assetBase = 'https://shaul1991.github.io/a11y-advisor' } = {}) {
+  const canonicalUrl = `${siteOrigin.replace(/\/$/, '')}/`;
+  const ogImage = `${assetBase.replace(/\/$/, '')}/og-image.png`;
+  const iconUrl = `${assetBase.replace(/\/$/, '')}/icon-128.png`;
+  const pageTitle = 'a11y-advisor — Free Web Accessibility Audit & AI Consulting (WCAG · KWCAG · EAA · ADA · JIS)';
+  const pageDesc = 'Free, zero-key web accessibility audit checklist, CLI, site crawler, local MCP server, and Chrome Extension mapped to WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS.';
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'a11y-advisor',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Cross-platform',
+    softwareVersion: '0.2.0',
+    url: canonicalUrl,
+    image: ogImage,
+    description: pageDesc,
+    license: 'https://opensource.org/licenses/MIT',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: 'shaul1991', url: 'https://github.com/shaul1991' }
+  });
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>a11y-advisor v0.2.0 — Free Web Accessibility Audit & AI Consulting (WCAG 2.2 · KWCAG 2.2 · EAA · ADA · JIS)</title>
-  <meta name="description" content="Free, zero-key web accessibility audit checklist, CLI, local MCP server, and Chrome Extension mapped to WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS X 8341-3." />
+  <title>${pageTitle}</title>
+  <meta name="description" content="${pageDesc}" />
+  <link rel="canonical" href="${canonicalUrl}" />
+  <link rel="icon" type="image/png" href="${iconUrl}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="a11y-advisor" />
+  <meta property="og:title" content="${pageTitle}" />
+  <meta property="og:description" content="${pageDesc}" />
+  <meta property="og:url" content="${canonicalUrl}" />
+  <meta property="og:image" content="${ogImage}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${pageTitle}" />
+  <meta name="twitter:description" content="${pageDesc}" />
+  <meta name="twitter:image" content="${ogImage}" />
+  <script type="application/ld+json">${jsonLd}</script>
   <style>
     :root { --bg:#0a0f1f; --panel:#121a34; --text:#eef2ff; --muted:#9fb0d6; --border:#27345f; --accent:#5a78ff; --crit:#ff5d73; --ser:#ff9f43; --mod:#feca57; --min:#48dbfb; --ok:#2ecc71; }
     * { box-sizing:border-box; }
@@ -335,7 +385,30 @@ export default {
       }
     }
 
-    return new Response(renderLandingHtml({ apiBase: '' }), {
+    const siteOrigin = `${url.protocol}//${url.host}`;
+
+    if (url.pathname === '/robots.txt') {
+      return new Response(renderRobotsTxt(siteOrigin), {
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }
+      });
+    }
+    if (url.pathname === '/sitemap.xml') {
+      return new Response(renderSitemapXml(siteOrigin), {
+        headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' }
+      });
+    }
+    if (url.pathname === '/llms.txt') {
+      return new Response(renderLlmsTxt(siteOrigin), {
+        headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=3600' }
+      });
+    }
+    if (url.pathname === '/llms-full.txt') {
+      return new Response(renderLlmsFullTxt(siteOrigin), {
+        headers: { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'public, max-age=3600' }
+      });
+    }
+
+    return new Response(renderLandingHtml({ apiBase: '', siteOrigin }), {
       headers: { 'content-type': 'text/html; charset=utf-8' }
     });
   }

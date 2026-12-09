@@ -1,0 +1,10 @@
+# a11y-advisor
+
+> Free, zero-key web accessibility (a11y) audit CLI, site crawler, local stdio MCP server, live web checklist, and Chrome Extension mapped to WCAG 2.2 AA, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.
+
+## Key Links
+- [Live Accessibility Checklist](https://shaul1991.github.io/a11y-advisor/): Audit any public URL without installation and copy AI remediation prompts.
+- [GitHub Repository](https://github.com/shaul1991/a11y-advisor): Source code, CLI, MCP server, and MV3 Chrome Extension.
+- [npm Package](https://www.npmjs.com/package/a11y-advisor): Run via `npx a11y-advisor check <url>` or `npx a11y-advisor mcp`.
+- [Full Reference](https://shaul1991.github.io/a11y-advisor/llms-full.txt): Complete rule list, CLI flags, and MCP tool schemas.
+- [Sister Project: search-visibility](https://search-visibility.js.org/): Free SEO & AI Search (GEO) visibility toolkit.

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Responsive menu fixture</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    button { min-width: 44px; min-height: 44px; }
+    #menu-toggle { display: none; }
+    @media (max-width: 600px) and (pointer: coarse) {
+      #menu-toggle { display: inline-block; }
+      #desktop-issue { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Menu fixture</h1>
+    <button id="desktop-issue"></button>
+    <button id="menu-toggle" aria-expanded="false" aria-controls="menu:panel">Menu</button>
+    <section id="never-open" hidden>Closed</section>
+  </main>
+  <script>
+    const toggle = document.getElementById('menu-toggle');
+    const panelId = 'menu:panel';
+    const query = new URLSearchParams(location.search);
+
+    function showMenu() {
+      const menu = document.createElement('nav');
+      menu.id = panelId;
+      menu.className = 'mobile-nav';
+      menu.setAttribute('aria-label', 'Navigation');
+      const button = document.createElement('button');
+      button.id = 'menu-issue';
+      menu.append(button);
+      toggle.after(menu);
+    }
+
+    if (query.has('unlinked')) toggle.removeAttribute('aria-controls');
+    if (query.has('expanded')) {
+      toggle.setAttribute('aria-expanded', 'true');
+      showMenu();
+    }
+
+    toggle.addEventListener('pointerup', (event) => {
+      if (event.pointerType !== 'touch') return;
+      if (toggle.getAttribute('aria-expanded') === 'true') {
+        toggle.setAttribute('aria-expanded', 'false');
+        document.getElementById(panelId)?.remove();
+      } else {
+        toggle.setAttribute('aria-expanded', 'true');
+        if (!query.has('stuck')) setTimeout(showMenu, 140);
+      }
+    });
+  </script>
+</body>
+</html>

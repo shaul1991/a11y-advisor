@@ -1,5 +1,8 @@
 // Keep the CLI, Playwright and Chromium real. Supply only the network response.
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
 const { chromium } = require('playwright');
+const body = readFileSync(path.join(__dirname, 'mobile-menu.html'), 'utf8');
 const launch = chromium.launch.bind(chromium);
 chromium.launch = async (options) => {
   const browser = await launch(options);
@@ -8,7 +11,7 @@ chromium.launch = async (options) => {
     const context = await newContext(contextOptions);
     await context.route('**/*', (route) => route.fulfill({
       contentType: 'text/html',
-      body: '<html lang="en"><title>Fixture</title><main><h1>Test</h1><button></button></main></html>'
+      body
     }));
     return context;
   };

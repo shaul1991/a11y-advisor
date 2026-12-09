@@ -42,6 +42,7 @@ try {
   run(path.join(project, 'node_modules/.bin/playwright'), ['install', 'chromium']);
   const preload = path.join(project, 'fixture.cjs');
   await copyFile(path.join(root, 'tests/fixtures/package-browser.cjs'), preload);
+  await copyFile(path.join(root, 'tests/fixtures/mobile-menu.html'), path.join(project, 'mobile-menu.html'));
   const report = JSON.parse(run(process.execPath, [
     '--require', preload, bin, 'check', 'https://192.0.2.1/', '--browser', '--json'
   ]));
@@ -49,6 +50,12 @@ try {
   assert.equal(report.version, manifest.version);
   assert.ok(report.findings.some(f => f.ruleId === 'button-name'));
   assert.ok(report.checkedRuleIds.includes('color-contrast'));
+  const mobile = JSON.parse(run(process.execPath, [
+    '--require', preload, bin, 'check', 'https://192.0.2.1/', '--browser', '--mobile', '--open-menu', '#menu-toggle', '--json'
+  ]));
+  assert.equal(mobile.browserState.state, 'menu-open');
+  assert.ok(mobile.findings.some(f => f.selector === 'button#menu-issue'));
+  assert.deepEqual(mobile.initialAudit.findings, []);
   console.log('Verified installed tarball (CLI, MCP, Playwright Chromium):', path.basename(tarball));
 } finally {
   await rm(project, { recursive: true, force: true });

@@ -1,5 +1,5 @@
 import { VERSION } from './version.mjs';
-import { groupFindingsByRule } from './consulting.mjs';
+import { describeAuditMode, groupFindingsByRule } from './consulting.mjs';
 import { pickText } from './standards.mjs';
 
 export function compareAudits(prevAudit, currAudit) {
@@ -63,6 +63,7 @@ export function formatPrComment(auditResult, { comparison = null, lang = 'en', s
     `- **Findings:** Critical \`${s.bySeverity.critical}\` · Serious \`${s.bySeverity.serious}\` · Moderate \`${s.bySeverity.moderate}\` · Minor \`${s.bySeverity.minor}\``
   ];
 
+  if (auditResult.browserState) lines.push(`- **Browser state:** ${describeAuditMode(auditResult)}`);
   if (comparison) {
     lines.push(`- **Regression Status:** \`${comparison.status}\` (New/Increased: ${comparison.regressions.length} · Resolved: ${comparison.resolved.length})`);
   }

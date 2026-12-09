@@ -5,7 +5,7 @@ import { fetchPublicHtml } from '../src/core/fetch-safe.mjs';
 import { auditHtml } from '../src/core/html-audit.mjs';
 import { crawlSite } from '../src/core/crawl.mjs';
 import { auditWithBrowser } from '../src/core/browser-audit.mjs';
-import { generateConsultingPrompt, groupFindingsByRule, renderHtmlReport } from '../src/core/consulting.mjs';
+import { describeAuditMode, generateConsultingPrompt, groupFindingsByRule, renderHtmlReport } from '../src/core/consulting.mjs';
 import { generateCsvReport, generateKwcagChecklistHtml, generateVpatMarkdown } from '../src/core/compliance-reports.mjs';
 import { compareAudits, formatPrComment } from '../src/core/compare.mjs';
 import { sendWebhookNotification } from '../src/core/webhook.mjs';
@@ -27,6 +27,9 @@ Options:
   --crawl                  Crawl same-origin pages (exit 1 for failed pages or zero pages audited)
   --max-pages <1-50>       Max pages for --crawl (default: 10)
   --browser                Use optional local Playwright for live DOM contrast & target-size checks
+  --mobile                 Emulate a Pixel 7 in Chromium (requires --browser)
+  --open-menu <css>        Audit on entry, then open this menu trigger and audit again
+  --menu-visible <css>     Wait for this menu panel; defaults to the trigger's aria-controls
   --header "Key: Value"    Add custom HTTP header for authenticated pages (repeatable)
   --cookie "k=v; ..."      Add Cookie header for authenticated pages (initial origin only)
   --storage-state <path>   Playwright storageState JSON for authenticated --browser audits
@@ -49,11 +52,11 @@ Options:
 
 const SEV_ORDER = { critical: 4, serious: 3, moderate: 2, minor: 1 };
 
-const SWITCHES = new Set(['help', 'json', 'prompt', 'crawl', 'browser', 'markdown']);
+const SWITCHES = new Set(['help', 'json', 'prompt', 'crawl', 'browser', 'mobile', 'markdown']);
 const VALUE_OPTIONS = new Set([
   'lang', 'standard', 'max-pages', 'header', 'cookie', 'storage-state', 'html', 'brand',
   'product', 'vendor', 'vpat', 'kwcag-report', 'csv', 'pr-comment', 'baseline', 'webhook',
-  'min-score', 'fail-on'
+  'min-score', 'fail-on', 'open-menu', 'menu-visible'
 ]);
 
 function parseArgs(argv) {
@@ -94,12 +97,22 @@ function parseArgs(argv) {
         throw new Error('--fail-on must be critical, serious, moderate, or minor');
       }
       flags[key] = severity;
+    } else if ((key === 'open-menu' || key === 'menu-visible') && !value.trim()) {
+      throw new Error(`${token} requires a nonempty CSS selector`);
     } else if (key === 'header') {
       const sep = value.indexOf(':');
       if (sep > 0) flags.headers[value.slice(0, sep).trim()] = value.slice(sep + 1).trim();
     } else {
       flags[key] = value;
     }
+  }
+  if (flags.mobile || flags['open-menu'] || flags['menu-visible']) {
+    const cmd = positional[0] || '';
+    const checkCommand = cmd === 'check' || /^https?:\/\//i.test(cmd);
+    if (!flags.browser || flags.crawl || !checkCommand) {
+      throw new Error('--mobile, --open-menu and --menu-visible require a single URL check with --browser');
+    }
+    if (flags['menu-visible'] && !flags['open-menu']) throw new Error('--menu-visible requires --open-menu');
   }
   return { positional, flags };
 }
@@ -122,12 +135,16 @@ function formatTerminalSummary(result, { lang = 'en', standard = 'wcag', compari
   const grouped = groupFindingsByRule(result.findings);
   const deltaStr = comparison ? ` (${comparison.scoreDelta >= 0 ? '+' : ''}${comparison.scoreDelta} vs baseline)` : '';
   const lines = [
-    `a11y-advisor v${result.version} (${result.mode})`,
+    `a11y-advisor v${result.version} (${describeAuditMode(result)})`,
     `Target: ${result.url || '(local HTML)'}`,
     `Score: ${result.summary.score}/100 (Grade ${result.summary.grade})${deltaStr} | Critical: ${result.summary.bySeverity.critical} · Serious: ${result.summary.bySeverity.serious} · Moderate: ${result.summary.bySeverity.moderate} · Minor: ${result.summary.bySeverity.minor}`,
     `By Role: developer ${result.summary.byRole.developer} · designer ${result.summary.byRole.designer} · content ${result.summary.byRole.content}`,
     ''
   ];
+  if (result.initialAudit) {
+    const initial = result.initialAudit.summary;
+    lines.push(`Initial page: ${initial.score}/100, ${initial.totalFindings} findings. Menu open: ${result.summary.score}/100, ${result.summary.totalFindings} findings.`, '');
+  }
   if (!grouped.length) {
     lines.push('✅ No automated accessibility violations found.');
   } else {
@@ -233,7 +250,10 @@ async function runCheck(target, flags) {
     }
     result = await auditWithBrowser(target, {
       storageState: flags['storage-state'] ? path.resolve(flags['storage-state']) : null,
-      headers: flags.headers
+      headers: flags.headers,
+      mobile: flags.mobile,
+      openMenu: flags['open-menu'],
+      menuVisible: flags['menu-visible']
     });
   } else {
     let html;

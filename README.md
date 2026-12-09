@@ -45,6 +45,20 @@ npx playwright install chromium
 npx a11y-advisor check https://example.com --browser --json
 ```
 
+#### Audit a mobile menu before and after opening it
+
+From the project where you installed the CLI, pass the page URL and a CSS selector for the menu trigger. Use `--menu-visible` to identify the panel or a menu item that must appear. Each selector must match one element.
+
+```bash
+npx a11y-advisor check https://www.w3.org/WAI/fundamentals/accessibility-intro/ \
+  --browser --mobile --open-menu '#openmenu' --menu-visible 'nav.mainnav' \
+  --html mobile-menu.html --json > mobile-menu.json
+```
+
+`--mobile` uses Chromium's Pixel 7 viewport and touch emulation. You can omit `--menu-visible` when the trigger's `aria-controls` identifies one panel. For asynchronously populated menus, select an item that signals the content is ready. An unconfirmed menu state fails the command.
+
+The JSON includes the entry snapshot in `initialAudit`. Top-level `findings` and `summary` describe the **whole page** with the menu open. The HTML report also includes an expandable entry snapshot. CI thresholds apply to the open state. To audit only the initial mobile page, use `--browser --mobile`.
+
 Use `--vpat <file.md>` or `--kwcag-report <file.html>` to collect review evidence. Each row identifies recorded checks, findings and missing evidence; a reviewer assigns the conformance level.
 
 ### 2. Local Stdio MCP Server

@@ -45,6 +45,20 @@ npx playwright install chromium
 npx a11y-advisor check https://example.com --browser --json
 ```
 
+#### 모바일 메뉴 열기 전후 검사
+
+위 패키지를 설치한 프로젝트에서 실행합니다. 첫 인수는 페이지 URL, `--open-menu`는 여는 버튼의 CSS 선택자, `--menu-visible`은 열린 상태에서 보여야 할 메뉴 또는 메뉴 안 항목의 CSS 선택자입니다. 각 선택자는 요소 하나를 가리켜야 합니다.
+
+```bash
+npx a11y-advisor check https://www.w3.org/WAI/fundamentals/accessibility-intro/ \
+  --browser --mobile --open-menu '#openmenu' --menu-visible 'nav.mainnav' \
+  --lang ko --html mobile-menu.html --json > mobile-menu.json
+```
+
+`--mobile`은 Chromium에서 Pixel 7의 모바일 뷰포트와 터치를 에뮬레이션합니다. 메뉴 버튼에 `aria-controls`로 패널 ID 하나가 연결되어 있으면 `--menu-visible`을 생략할 수 있습니다. 내용이 비동기로 로드되는 메뉴는 검토할 항목을 `--menu-visible`로 지정하세요. 메뉴 표시를 확인할 수 없으면 검사가 실패합니다.
+
+JSON의 `initialAudit`에 진입 시점의 결과가, 최상위 `findings`와 `summary`에 메뉴가 열린 뒤의 **전체 페이지** 결과가 들어갑니다. HTML 보고서에서도 진입 시점의 결과를 펼쳐 볼 수 있습니다. CI 점수와 심각도 기준은 메뉴가 열린 상태에 적용됩니다. 모바일 진입 화면만 보려면 `--browser --mobile`로 실행하세요.
+
 `--vpat <파일.md>`와 `--kwcag-report <파일.html>`는 수동 검토용 자료를 생성합니다. 실행 근거와 발견 사항을 확인한 뒤 검토자가 적합성 판정을 작성합니다.
 
 ### 2. 로컬 MCP 서버 연결

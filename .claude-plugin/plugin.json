@@ -1,6 +1,6 @@
 {
   "name": "a11y-advisor",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Free, zero-key web accessibility (WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS) audit CLI, site crawler, local MCP server, and AI consulting prompt generator.",
   "author": {
     "name": "shaul1991",

@@ -114,6 +114,12 @@ export function groupFindingsByRule(findings) {
   return [...map.values()].sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9));
 }
 
+export function describeAuditMode(audit) {
+  if (!audit.browserState) return audit.mode;
+  const { device, viewport, state } = audit.browserState;
+  return `${audit.mode} · ${device} ${viewport.width}×${viewport.height} · ${state}`;
+}
+
 export function generateConsultingPrompt(auditResult, { lang = 'en', standard = 'wcag', includeManual = true } = {}) {
   const l = normalizeLang(lang);
   const std = STANDARDS[standard] || STANDARDS.wcag;
@@ -127,7 +133,7 @@ export function generateConsultingPrompt(auditResult, { lang = 'en', standard = 
     `Target: **${targetLabel}**`,
     `- Score: **${auditResult.summary.score}/100 (Grade ${auditResult.summary.grade})** · ${auditResult.summary.totalFindings} findings (${auditResult.summary.uniqueRulesViolated} rules)`,
     `- Primary Compliance Focus: **${pickText(std.name, l)}**`,
-    `- Audit Mode: \`${auditResult.mode}\``,
+    `- Audit Mode: \`${describeAuditMode(auditResult)}\``,
     '',
     pickText(COPY.requestsTitle, l),
     ...(COPY.requestsList[l] || COPY.requestsList.en),
@@ -170,14 +176,9 @@ export function generateConsultingPrompt(auditResult, { lang = 'en', standard = 
   return lines.join('\n');
 }
 
-export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag', brandName = 'a11y-advisor' } = {}) {
-  const l = normalizeLang(lang);
-  const grouped = groupFindingsByRule(auditResult.findings || []);
-  const promptText = generateConsultingPrompt(auditResult, { lang: l, standard });
-  const target = auditResult.url || 'HTML Snippet';
-  const brand = String(brandName || 'a11y-advisor');
-
-  const rowsHtml = grouped.length
+function renderGroupedFindings(findings, l) {
+  const grouped = groupFindingsByRule(findings);
+  return grouped.length
     ? grouped.map((g) => {
         const title = pickText(g.rule?.title, l) || g.ruleId;
         const fix = pickText(g.rule?.fix, l) || '';
@@ -195,6 +196,13 @@ export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag', 
         </article>`;
       }).join('\n')
     : `<p class="ok">${escHtml(pickText(COPY.noFindings, l))}</p>`;
+}
+
+export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag', brandName = 'a11y-advisor' } = {}) {
+  const l = normalizeLang(lang);
+  const promptText = generateConsultingPrompt(auditResult, { lang: l, standard });
+  const target = auditResult.url || 'HTML Snippet';
+  const brand = String(brandName || 'a11y-advisor');
 
   const manualHtml = MANUAL_CHECKLIST.map((m) =>
     `<li><strong>[WCAG ${escHtml(m.wcag)} / KWCAG ${escHtml(m.kwcag)}]</strong> ${escHtml(m[l] || m.en)}</li>`
@@ -240,7 +248,7 @@ export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag', 
 <body>
   <main>
     <h1>${escHtml(brand)}</h1>
-    <p class="meta">${escHtml(target)} · ${escHtml(auditResult.auditedAt)} · mode: ${escHtml(auditResult.mode)}</p>
+    <p class="meta">${escHtml(target)} · ${escHtml(auditResult.auditedAt)} · mode: ${escHtml(describeAuditMode(auditResult))}</p>
     <section class="kpis" aria-label="Summary">
       <div class="kpi"><div class="val">${auditResult.summary.score}/100</div><div class="lbl">Score (${escHtml(auditResult.summary.grade)})</div></div>
       <div class="kpi"><div class="val">${auditResult.summary.bySeverity.critical}</div><div class="lbl">Critical</div></div>
@@ -248,7 +256,9 @@ export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag', 
       <div class="kpi"><div class="val">${auditResult.summary.bySeverity.moderate + auditResult.summary.bySeverity.minor}</div><div class="lbl">Moderate / Minor</div></div>
     </section>
     <h2>${escHtml(pickText(COPY.findingsTitle, l).replace(/^#+\s*/, ''))}</h2>
-    ${rowsHtml}
+    ${renderGroupedFindings(auditResult.findings || [], l)}
+    ${auditResult.initialAudit ? `<details><summary>${escHtml(describeAuditMode(auditResult.initialAudit))} · ${auditResult.initialAudit.summary.score}/100</summary>
+      ${renderGroupedFindings(auditResult.initialAudit.findings, l)}</details>` : ''}
     <h2>AI Consulting Prompt</h2>
     <textarea id="ai-prompt" readonly aria-label="AI Consulting Prompt">${escHtml(promptText)}</textarea>
     <button type="button" onclick="navigator.clipboard?.writeText(document.getElementById('ai-prompt').value)">${escHtml(pickText(COPY.copyBtn, l))}</button>

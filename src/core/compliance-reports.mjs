@@ -1,5 +1,5 @@
 import { KWCAG_22_ITEMS, MANUAL_CHECKLIST, RULES } from './standards.mjs';
-import { groupFindingsByRule } from './consulting.mjs';
+import { describeAuditMode, groupFindingsByRule } from './consulting.mjs';
 
 function escHtml(str) {
   return String(str ?? '')
@@ -83,7 +83,7 @@ export function generateVpatMarkdown(auditResult, { productName = 'Web Applicati
     `- **Product Description:** Web interface at ${targetUrl}`,
     `- **Vendor / Organization:** ${vendor}`,
     `- **Contact Information:** ${contact}`,
-    `- **Notes:** Automated evidence from \`a11y-advisor ${auditResult.version || "(version unrecorded)"}\` (\`${auditResult.mode}\`, automated score ${auditResult.summary.score}/100). This draft covers automated deterministic rules only and is NOT a completed legal ACR until manual assistive-technology verification is finished.`,
+    `- **Notes:** Automated evidence from \`a11y-advisor ${auditResult.version || "(version unrecorded)"}\` (\`${describeAuditMode(auditResult)}\`, automated score ${auditResult.summary.score}/100). This draft covers automated deterministic rules only and is NOT a completed legal ACR until manual assistive-technology verification is finished.`,
     `- **Evaluation Methods Used:** Automated deterministic HTML/DOM audit via \`a11y-advisor\`. Manual keyboard, screen reader, zoom/reflow, and media testing must be appended before publication.`,
     '',
     '## Scope',
@@ -170,7 +170,7 @@ export function generateKwcagChecklistHtml(auditResult, { productName = '웹 서
 <body>
   <main>
     <h1>${escHtml(brandName)} · KWCAG 2.2 (33개 공식 검사항목) 사전 진단표</h1>
-    <p class="meta">대상: <strong>${escHtml(productName)}</strong> · URL: ${escHtml(target)} · 진단 시각: ${escHtml(auditResult.auditedAt)} · 모드: ${escHtml(auditResult.mode)}</p>
+    <p class="meta">대상: <strong>${escHtml(productName)}</strong> · URL: ${escHtml(target)} · 진단 시각: ${escHtml(auditResult.auditedAt)} · 모드: ${escHtml(describeAuditMode(auditResult))}</p>
     <div class="notice"><strong>기준 출처 및 한계:</strong> 국가표준 「한국형 웹 콘텐츠 접근성 지침 2.2 (KWCAG 2.2, KS X OT0003)」 4원칙 14지침 33개 검사항목 기준입니다. 자동 검사는 마크업·구조 오류의 사전 점검용이며, WA 품질인증 최종 심사는 전문가·사용자 수동 평가가 필수입니다.</div>
     <section class="summary" aria-label="진단 요약">
       <div class="box"><div class="v">${auditResult.summary.score}/100</div><div class="l">자동 진단 점수 (${escHtml(auditResult.summary.grade)})</div></div>

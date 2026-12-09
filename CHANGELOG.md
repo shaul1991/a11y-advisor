@@ -2,6 +2,10 @@
 
 All notable changes to `a11y-advisor` will be documented in this file.
 
+## [0.3.3] - 2026-12-09
+
+- Browser audits can emulate a mobile device, open a specified menu, and record the rendered page before and after the interaction.
+
 ## [0.3.2] - 2026-12-09
 
 - Fixed accessible-name and form-label checks, duplicate-ID detection, and browser target spacing. The extension uses the CLI's standard mappings and renders finding details as text.

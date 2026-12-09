@@ -187,7 +187,7 @@ test('MCP JSON-RPC handler supports initialize, tools/list, audit_html, and get_
 
   const listRes = await handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
   const toolNames = listRes.result.tools.map((t) => t.name);
-  assert.deepEqual(toolNames, ['audit_url', 'crawl_site', 'audit_html', 'get_standard_mapping']);
+  assert.deepEqual(toolNames, ['audit_url', 'crawl_site', 'audit_html', 'get_standard_mapping', 'generate_vpat', 'compare_audits']);
 
   const callRes = await handleRpcMessage({
     jsonrpc: '2.0',
@@ -226,4 +226,59 @@ test('CLI check runs on docs/index.html and passes CI gate with score 100', asyn
   const parsed = JSON.parse(stdout);
   assert.equal(parsed.summary.score, 100);
   assert.equal(parsed.findings.length, 0);
+});
+
+test('v0.3.0 generates VPAT 2.5 Markdown, KWCAG 2.2 HTML, UTF-8 BOM CSV, white-label HTML, and compare/PR reports', async () => {
+  const { generateVpatMarkdown, generateKwcagChecklistHtml, generateCsvReport } = await import('../src/core/compliance-reports.mjs');
+  const { compareAudits, formatPrComment } = await import('../src/core/compare.mjs');
+  const { sendWebhookNotification } = await import('../src/core/webhook.mjs');
+
+  const prev = auditHtml('<html lang="ko"><head><title>Prev</title></head><body><main><h1>Hi</h1><img src="a.png"><button></button></main></body></html>', { url: 'https://example.com/' });
+  const curr = auditHtml('<html lang="ko"><head><title>Curr</title></head><body><main><h1>Hi</h1><img src="a.png" alt="Acme company emblem"><button>Save</button></main></body></html>', { url: 'https://example.com/' });
+
+  const vpat = generateVpatMarkdown(prev, { productName: 'DemoApp', vendor: 'Acme' });
+  assert.match(vpat, /VPAT® 2\.5/);
+  assert.match(vpat, /Does Not Support/);
+  assert.match(vpat, /EN 301 549/);
+
+  const kwcag = generateKwcagChecklistHtml(prev, { productName: '데모앱', brandName: 'MyAgency' });
+  assert.match(kwcag, /MyAgency · KWCAG 2\.2/);
+  assert.match(kwcag, /미준수/);
+
+  const csv = generateCsvReport(prev, { lang: 'ko' });
+  assert.ok(csv.startsWith('\uFEFFRule ID,'));
+  assert.match(csv, /img-alt/);
+
+  const wl = renderHtmlReport(prev, { lang: 'en', brandName: 'CustomBrand' });
+  assert.match(wl, /<h1>CustomBrand<\/h1>/);
+
+  const cmp = compareAudits(prev, curr);
+  assert.equal(cmp.status, 'improved');
+  assert.ok(cmp.scoreDelta > 0);
+  assert.equal(cmp.resolved.length, 2);
+  assert.equal(cmp.regressions.length, 0);
+
+  const pr = formatPrComment(curr, { comparison: cmp });
+  assert.match(pr, /100\/100/);
+  assert.match(pr, /vs baseline/);
+
+  // Webhook SSRF block
+  await assert.rejects(() => sendWebhookNotification('http://127.0.0.1/hook', curr));
+
+  // MCP v0.3.0 tools
+  const vpatRes = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 10,
+    method: 'tools/call',
+    params: { name: 'generate_vpat', arguments: { html: '<img src="x.png">', productName: 'TestApp' } }
+  });
+  assert.match(vpatRes.result.content[0].text, /VPAT® 2\.5/);
+
+  const cmpRes = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 11,
+    method: 'tools/call',
+    params: { name: 'compare_audits', arguments: { previous: prev, current: curr } }
+  });
+  assert.equal(JSON.parse(cmpRes.result.content[0].text).status, 'improved');
 });

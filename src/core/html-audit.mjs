@@ -491,7 +491,7 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
 
   return {
     tool: 'a11y-advisor',
-    version: '0.2.0',
+    version: '0.3.0',
     mode,
     url,
     auditedAt: new Date().toISOString(),

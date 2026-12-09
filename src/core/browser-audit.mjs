@@ -6,7 +6,7 @@ import { summarizeFindings } from './html-audit.mjs';
 
 const AUDIT_DOM_PATH = path.resolve(new URL('../../extension/audit-dom.js', import.meta.url).pathname);
 
-export async function auditWithBrowser(targetUrl, { timeoutMs = 20000 } = {}) {
+export async function auditWithBrowser(targetUrl, { timeoutMs = 20000, storageState = null, headers = null } = {}) {
   const safeUrl = await validatePublicUrl(targetUrl);
   let playwright;
   try {
@@ -20,7 +20,10 @@ export async function auditWithBrowser(targetUrl, { timeoutMs = 20000 } = {}) {
   const scriptSource = await fs.readFile(AUDIT_DOM_PATH, 'utf8');
   const browser = await playwright.chromium.launch({ headless: true });
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const ctxOpts = { viewport: { width: 1280, height: 800 } };
+    if (storageState) ctxOpts.storageState = storageState;
+    if (headers && Object.keys(headers).length) ctxOpts.extraHTTPHeaders = headers;
+    const context = await browser.newContext(ctxOpts);
     const page = await context.newPage();
     await page.goto(safeUrl, { waitUntil: 'networkidle', timeout: timeoutMs });
     const raw = await page.evaluate((src) => {

@@ -1,7 +1,7 @@
 {
   "name": "a11y-advisor",
   "mcpName": "io.github.shaul1991/a11y-advisor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Free, zero-key web accessibility (WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS) audit CLI, local stdio MCP server, Chrome Extension, and AI consulting prompt generator.",
   "type": "module",
   "license": "MIT",

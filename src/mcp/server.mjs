@@ -2,11 +2,13 @@ import { fetchPublicHtml } from '../core/fetch-safe.mjs';
 import { auditHtml } from '../core/html-audit.mjs';
 import { crawlSite } from '../core/crawl.mjs';
 import { generateConsultingPrompt } from '../core/consulting.mjs';
+import { generateVpatMarkdown } from '../core/compliance-reports.mjs';
+import { compareAudits } from '../core/compare.mjs';
 import { listRulesByStandard, normalizeLang, STANDARDS, SUPPORTED_LANGS } from '../core/standards.mjs';
 
 const SERVER_INFO = {
   name: 'a11y-advisor',
-  version: '0.2.0'
+  version: '0.3.0'
 };
 
 const TOOLS = [
@@ -59,6 +61,31 @@ const TOOLS = [
         standard: { type: 'string', enum: ['wcag', 'kwcag', 'eaa', 'ada', 'jis'], default: 'wcag' }
       }
     }
+  },
+  {
+    name: 'generate_vpat',
+    description: 'Audit a public URL or HTML snippet and generate a free VPAT 2.5 (ACR) Markdown conformance draft mapped to WCAG 2.2 and EN 301 549 (EAA).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string' },
+        html: { type: 'string' },
+        productName: { type: 'string', default: 'Web Application' },
+        vendor: { type: 'string', default: 'Organization' }
+      }
+    }
+  },
+  {
+    name: 'compare_audits',
+    description: 'Compare two audit JSON objects (previous vs current) to detect accessibility score changes, regressions, and resolved violations.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        previous: { type: 'object' },
+        current: { type: 'object' }
+      },
+      required: ['previous', 'current']
+    }
   }
 ];
 
@@ -107,6 +134,25 @@ async function handleToolCall(name, args = {}) {
       rules: listRulesByStandard(standard)
     };
     return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }] };
+  }
+
+  if (name === 'generate_vpat') {
+    let audit;
+    if (args.url) {
+      const fetched = await fetchPublicHtml(args.url);
+      audit = auditHtml(fetched.html, { url: fetched.finalUrl, mode: 'static' });
+    } else if (typeof args.html === 'string') {
+      audit = auditHtml(args.html, { url: null, mode: 'static' });
+    } else {
+      throw new Error('Provide either url or html');
+    }
+    const vpat = generateVpatMarkdown(audit, { productName: args.productName || 'Web Application', vendor: args.vendor || 'Organization' });
+    return { content: [{ type: 'text', text: vpat }] };
+  }
+
+  if (name === 'compare_audits') {
+    const cmp = compareAudits(args.previous, args.current);
+    return { content: [{ type: 'text', text: JSON.stringify(cmp, null, 2) }] };
   }
 
   throw new Error(`Unknown tool: ${name}`);

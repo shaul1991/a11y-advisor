@@ -92,7 +92,7 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
     name: 'a11y-advisor',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Cross-platform',
-    softwareVersion: '0.2.0',
+    softwareVersion: '0.3.0',
     url: canonicalUrl,
     image: ogImage,
     description: pageDesc,
@@ -166,7 +166,7 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
 <body>
   <a class="skip" href="#main-content">Skip to main content</a>
   <header>
-    <div class="brand">a11y-advisor <span class="ver">v0.2.0</span></div>
+    <div class="brand">a11y-advisor <span class="ver">v0.3.0</span></div>
     <div class="nav-actions">
       <label class="sr-only" for="langSelect">Language</label>
       <select id="langSelect" aria-label="Language">

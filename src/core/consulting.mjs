@@ -170,11 +170,12 @@ export function generateConsultingPrompt(auditResult, { lang = 'en', standard = 
   return lines.join('\n');
 }
 
-export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag' } = {}) {
+export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag', brandName = 'a11y-advisor' } = {}) {
   const l = normalizeLang(lang);
   const grouped = groupFindingsByRule(auditResult.findings || []);
   const promptText = generateConsultingPrompt(auditResult, { lang: l, standard });
   const target = auditResult.url || 'HTML Snippet';
+  const brand = String(brandName || 'a11y-advisor');
 
   const rowsHtml = grouped.length
     ? grouped.map((g) => {
@@ -204,7 +205,7 @@ export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag' }
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>a11y-advisor Report — ${escHtml(target)}</title>
+  <title>${escHtml(brand)} Report — ${escHtml(target)}</title>
   <style>
     :root { --bg:#0b1020; --panel:#121933; --text:#eef2ff; --muted:#9fb0d6; --border:#27345f; --crit:#ff5d73; --ser:#ff9f43; --mod:#feca57; --min:#48dbfb; --ok:#2ecc71; }
     * { box-sizing:border-box; }
@@ -238,7 +239,7 @@ export function renderHtmlReport(auditResult, { lang = 'en', standard = 'wcag' }
 </head>
 <body>
   <main>
-    <h1>a11y-advisor</h1>
+    <h1>${escHtml(brand)}</h1>
     <p class="meta">${escHtml(target)} · ${escHtml(auditResult.auditedAt)} · mode: ${escHtml(auditResult.mode)}</p>
     <section class="kpis" aria-label="Summary">
       <div class="kpi"><div class="val">${auditResult.summary.score}/100</div><div class="lbl">Score (${escHtml(auditResult.summary.grade)})</div></div>

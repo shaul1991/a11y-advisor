@@ -1,0 +1,50 @@
+name: 'a11y-advisor Accessibility Gate & PR Report'
+description: '100% Free MIT WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS accessibility audit, CI gate, and automated PR comment.'
+branding:
+  icon: 'check-circle'
+  color: 'blue'
+inputs:
+  target:
+    description: 'Public URL or local HTML file path to audit'
+    required: true
+  lang:
+    description: 'Output language (en|ko|ja|zh|es)'
+    default: 'en'
+  standard:
+    description: 'Primary standard (wcag|kwcag|eaa|ada|jis)'
+    default: 'wcag'
+  min-score:
+    description: 'Minimum score threshold (0-100) for CI gate'
+    default: ''
+  fail-on:
+    description: 'Fail CI on severity >= (critical|serious|moderate|minor)'
+    default: ''
+  post-pr-comment:
+    description: 'Post Markdown report as a Pull Request comment (requires pull-requests: write)'
+    default: 'true'
+runs:
+  using: 'composite'
+  steps:
+    - name: Run a11y-advisor audit
+      shell: bash
+      run: |
+        ARGS=("check" "${{ inputs.target }}" "--lang" "${{ inputs.lang }}" "--standard" "${{ inputs.standard }}" "--pr-comment" "a11y-pr-comment.md")
+        if [ -n "${{ inputs.min-score }}" ]; then ARGS+=("--min-score" "${{ inputs.min-score }}"); fi
+        if [ -n "${{ inputs.fail-on }}" ]; then ARGS+=("--fail-on" "${{ inputs.fail-on }}"); fi
+        set +e
+        node "${{ github.action_path }}/bin/a11y-advisor.mjs" "${ARGS[@]}"
+        CODE=$?
+        set -e
+        echo "EXIT_CODE=$CODE" >> "$GITHUB_ENV"
+    - name: Post Pull Request comment
+      if: inputs.post-pr-comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if [ -f a11y-pr-comment.md ]; then
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file a11y-pr-comment.md || true
+        fi
+    - name: Enforce CI Gate exit code
+      shell: bash
+      run: exit "${EXIT_CODE:-0}"

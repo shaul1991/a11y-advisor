@@ -1,0 +1,30 @@
+name: Scheduled Accessibility Monitor (Free)
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Daily 00:00 UTC (09:00 KST)
+  workflow_dispatch:
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Audit production site & notify webhook
+        env:
+          A11Y_WEBHOOK_URL: ${{ secrets.A11Y_WEBHOOK_URL }}
+        run: |
+          ARGS=("a11y-advisor@latest" "check" "https://example.com" "--lang" "ko" "--standard" "kwcag" "--vpat" "vpat.md" "--kwcag-report" "kwcag.html" "--csv" "a11y.csv")
+          if [ -n "$A11Y_WEBHOOK_URL" ]; then
+            ARGS+=("--webhook" "$A11Y_WEBHOOK_URL")
+          fi
+          npx -y "${ARGS[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a11y-reports
+          path: |
+            vpat.md
+            kwcag.html
+            a11y.csv

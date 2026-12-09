@@ -2,6 +2,16 @@
 
 All notable changes to `a11y-advisor` will be documented in this file.
 
+## [0.3.0] - 2026-12-09
+
+### Added — Enterprise-Grade Features, 100% Free (MIT)
+- **VPAT 2.5 (ACR) Draft Generator (`--vpat` + MCP `generate_vpat`):** Automated WCAG 2.2 / EN 301 549 (EAA) / Revised Section 508 conformance table Markdown export.
+- **Korean WA Pre-Certification Checklist (`--kwcag-report`):** Print-ready KWCAG 2.2 compliance checklist HTML with automated verdicts + manual audit items.
+- **Excel-Ready CSV Export (`--csv`) & White-Label Reports (`--brand`, `--product`, `--vendor`):** UTF-8 BOM CSV and custom-branded agency/client reports.
+- **Before/After Regression Compare (`a11y-advisor compare`, `--baseline`, MCP `compare_audits`) & PR Comment (`--pr-comment`):** Tracks score deltas, new regressions, and resolved violations.
+- **Reusable GitHub Action (`action.yml`) & Free Scheduled Monitoring Template (`examples/workflows/a11y-monitor.yml`) + Slack/Discord Webhook (`--webhook`):** Zero-cost continuous accessibility monitoring & PR comments on GitHub Actions.
+- **Authenticated Page Audits (`--header`, `--cookie`, `--storage-state`):** Audit logged-in dashboards/checkout flows locally without sending credentials to third-party SaaS (credentials automatically stripped on cross-origin redirects).
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

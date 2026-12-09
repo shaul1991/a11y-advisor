@@ -8,7 +8,7 @@
     {
       "name": "a11y-advisor",
       "source": "./",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "description": "Free, zero-key WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS accessibility audit & AI consulting MCP toolkit."
     }
   ]

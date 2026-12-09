@@ -71,21 +71,31 @@ export async function validatePublicUrl(rawUrl, { resolveDns = true } = {}) {
   return parsed.href;
 }
 
-export async function fetchPublicHtml(rawUrl, { timeoutMs = 12000, maxBytes = 1024 * 1024, maxRedirects = 5 } = {}) {
+export async function fetchPublicHtml(rawUrl, { timeoutMs = 12000, maxBytes = 1024 * 1024, maxRedirects = 5, headers = {}, cookie = null } = {}) {
   let currentUrl = await validatePublicUrl(rawUrl);
+  const initialOrigin = new URL(currentUrl).origin;
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const sameOrigin = new URL(currentUrl).origin === initialOrigin;
+    const reqHeaders = {
+      'user-agent': 'a11y-advisor/0.3.0 (+https://github.com/shaul1991/a11y-advisor)',
+      accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'
+    };
+    // Only attach custom auth headers / cookies on the initial origin to prevent credential leakage on cross-origin redirects
+    if (sameOrigin) {
+      for (const [k, v] of Object.entries(headers || {})) {
+        if (k && v !== undefined) reqHeaders[k] = String(v);
+      }
+      if (cookie) reqHeaders.cookie = String(cookie);
+    }
     let res;
     try {
       res = await fetch(currentUrl, {
         method: 'GET',
         redirect: 'manual',
         signal: controller.signal,
-        headers: {
-          'user-agent': 'a11y-advisor/0.1.0 (+https://github.com/shaul1991/a11y-advisor)',
-          accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'
-        }
+        headers: reqHeaders
       });
     } finally {
       clearTimeout(timer);

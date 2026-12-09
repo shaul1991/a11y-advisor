@@ -6,13 +6,17 @@ import { auditHtml } from '../src/core/html-audit.mjs';
 import { crawlSite } from '../src/core/crawl.mjs';
 import { auditWithBrowser } from '../src/core/browser-audit.mjs';
 import { generateConsultingPrompt, groupFindingsByRule, renderHtmlReport } from '../src/core/consulting.mjs';
+import { generateCsvReport, generateKwcagChecklistHtml, generateVpatMarkdown } from '../src/core/compliance-reports.mjs';
+import { compareAudits, formatPrComment } from '../src/core/compare.mjs';
+import { sendWebhookNotification } from '../src/core/webhook.mjs';
 import { listRulesByStandard, normalizeLang, pickText, STANDARDS } from '../src/core/standards.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
 
-const HELP = `a11y-advisor v0.2.0 — Zero-key Web Accessibility Audit & AI Consulting CLI + MCP
+const HELP = `a11y-advisor v0.3.0 — 100% Free MIT Web Accessibility Audit, Enterprise Reports & AI Consulting CLI + MCP
 
 Usage:
   a11y-advisor check <url-or-file> [options]
+  a11y-advisor compare <prev.json> <curr.json> [--json] [--markdown]
   a11y-advisor standards [wcag|kwcag|eaa|ada|jis]
   a11y-advisor mcp
 
@@ -22,9 +26,21 @@ Options:
   --crawl                  Crawl same-origin pages from the start URL
   --max-pages <1-50>       Max pages for --crawl (default: 10)
   --browser                Use optional local Playwright for live DOM contrast & target-size checks
+  --header "Key: Value"    Add custom HTTP header for authenticated pages (repeatable)
+  --cookie "k=v; ..."      Add Cookie header for authenticated pages (initial origin only)
+  --storage-state <path>   Playwright storageState JSON for authenticated --browser audits
   --json                   Print full JSON audit result
   --prompt                 Print copy-ready AI consulting prompt
-  --html <path>            Write standalone HTML consulting report to file
+  --html <path>            Write standalone white-label HTML consulting report
+  --brand <name>           White-label brand name for HTML / KWCAG reports
+  --product <name>         Product name for VPAT / KWCAG reports
+  --vendor <name>          Vendor/organization name for VPAT report
+  --vpat <path>            Write VPAT 2.5 (ACR) Markdown draft
+  --kwcag-report <path>    Write Korean WA (KWCAG 2.2) pre-certification checklist HTML
+  --csv <path>             Write UTF-8 BOM CSV report (Excel-ready)
+  --pr-comment <path>      Write GitHub PR Markdown comment body
+  --baseline <prev.json>   Compare current audit against previous JSON report
+  --webhook <url>          Send summary/regression alert to Slack / Discord / generic webhook
   --min-score <0-100>      CI gate: exit 1 if score is below threshold
   --fail-on <severity>     CI gate: exit 1 on finding >= severity (critical|serious|moderate|minor)
   -h, --help               Show this help
@@ -34,7 +50,7 @@ const SEV_ORDER = { critical: 4, serious: 3, moderate: 2, minor: 1 };
 
 function parseArgs(argv) {
   const positional = [];
-  const flags = {};
+  const flags = { headers: {} };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '-h' || token === '--help') flags.help = true;
@@ -42,9 +58,13 @@ function parseArgs(argv) {
     else if (token === '--prompt') flags.prompt = true;
     else if (token === '--crawl') flags.crawl = true;
     else if (token === '--browser') flags.browser = true;
-    else if (token.startsWith('--') && i + 1 < argv.length) {
-      flags[token.slice(2)] = argv[i + 1];
-      i += 1;
+    else if (token === '--markdown') flags.markdown = true;
+    else if (token === '--header' && i + 1 < argv.length) {
+      const raw = argv[++i];
+      const sep = raw.indexOf(':');
+      if (sep > 0) flags.headers[raw.slice(0, sep).trim()] = raw.slice(sep + 1).trim();
+    } else if (token.startsWith('--') && i + 1 < argv.length) {
+      flags[token.slice(2)] = argv[++i];
     } else {
       positional.push(token);
     }
@@ -52,13 +72,14 @@ function parseArgs(argv) {
   return { positional, flags };
 }
 
-function formatTerminalSummary(result, { lang = 'en', standard = 'wcag' } = {}) {
+function formatTerminalSummary(result, { lang = 'en', standard = 'wcag', comparison = null } = {}) {
   const l = normalizeLang(lang);
   const grouped = groupFindingsByRule(result.findings);
+  const deltaStr = comparison ? ` (${comparison.scoreDelta >= 0 ? '+' : ''}${comparison.scoreDelta} vs baseline)` : '';
   const lines = [
     `a11y-advisor v${result.version} (${result.mode})`,
     `Target: ${result.url || '(local HTML)'}`,
-    `Score: ${result.summary.score}/100 (Grade ${result.summary.grade}) | Critical: ${result.summary.bySeverity.critical} · Serious: ${result.summary.bySeverity.serious} · Moderate: ${result.summary.bySeverity.moderate} · Minor: ${result.summary.bySeverity.minor}`,
+    `Score: ${result.summary.score}/100 (Grade ${result.summary.grade})${deltaStr} | Critical: ${result.summary.bySeverity.critical} · Serious: ${result.summary.bySeverity.serious} · Moderate: ${result.summary.bySeverity.moderate} · Minor: ${result.summary.bySeverity.minor}`,
     `By Role: developer ${result.summary.byRole.developer} · designer ${result.summary.byRole.designer} · content ${result.summary.byRole.content}`,
     ''
   ];
@@ -75,7 +96,7 @@ function formatTerminalSummary(result, { lang = 'en', standard = 'wcag' } = {}) 
     }
   }
   lines.push('');
-  lines.push('💡 Add --prompt to print a copy-ready AI consulting prompt for Claude / Codex / Cursor.');
+  lines.push('💡 Add --prompt for AI fixes, --vpat for VPAT 2.5 draft, or --kwcag-report for Korean WA checklist.');
   return lines.join('\n');
 }
 
@@ -100,6 +121,27 @@ function formatCrawlSummary(crawlResult) {
   return lines.join('\n');
 }
 
+async function runCompare(prevPath, currPath, flags) {
+  if (!prevPath || !currPath) {
+    console.error('Usage: a11y-advisor compare <prev.json> <curr.json> [--json] [--markdown]');
+    process.exitCode = 2;
+    return;
+  }
+  const prev = JSON.parse(await fs.readFile(path.resolve(prevPath), 'utf8'));
+  const curr = JSON.parse(await fs.readFile(path.resolve(currPath), 'utf8'));
+  const cmp = compareAudits(prev, curr);
+  if (flags.json) {
+    console.log(JSON.stringify(cmp, null, 2));
+  } else if (flags.markdown) {
+    console.log(formatPrComment(curr, { comparison: cmp, lang: normalizeLang(flags.lang), standard: flags.standard || 'wcag' }));
+  } else {
+    console.log(`a11y-advisor compare: ${cmp.status.toUpperCase()} (${cmp.previous.score} -> ${cmp.current.score}, delta ${cmp.scoreDelta >= 0 ? '+' : ''}${cmp.scoreDelta})`);
+    console.log(`Regressions: ${cmp.regressions.length} | Resolved: ${cmp.resolved.length} | Unchanged: ${cmp.unchanged.length}`);
+    for (const r of cmp.regressions) console.log(`  + [REGRESSION] ${r.ruleId}: ${r.before} -> ${r.after}`);
+    for (const r of cmp.resolved) console.log(`  - [RESOLVED]   ${r.ruleId}: ${r.before} -> ${r.after}`);
+  }
+}
+
 async function runCheck(target, flags) {
   if (!target) {
     console.error('Error: Please provide a URL or local HTML file path.');
@@ -115,7 +157,10 @@ async function runCheck(target, flags) {
       process.exitCode = 2;
       return;
     }
-    const crawlRes = await crawlSite(target, { maxPages: Number(flags['max-pages']) || 10 });
+    const crawlRes = await crawlSite(target, {
+      maxPages: Number(flags['max-pages']) || 10,
+      fetchFn: (u) => fetchPublicHtml(u, { headers: flags.headers, cookie: flags.cookie || null })
+    });
     if (flags.json) console.log(JSON.stringify(crawlRes, null, 2));
     else console.log(formatCrawlSummary(crawlRes));
     if (flags['min-score'] !== undefined && crawlRes.summary.averageScore < Number(flags['min-score'])) {
@@ -132,12 +177,15 @@ async function runCheck(target, flags) {
       process.exitCode = 2;
       return;
     }
-    result = await auditWithBrowser(target);
+    result = await auditWithBrowser(target, {
+      storageState: flags['storage-state'] ? path.resolve(flags['storage-state']) : null,
+      headers: flags.headers
+    });
   } else {
     let html;
     let sourceLabel = target;
     if (/^https?:\/\//i.test(target)) {
-      const fetched = await fetchPublicHtml(target);
+      const fetched = await fetchPublicHtml(target, { headers: flags.headers, cookie: flags.cookie || null });
       html = fetched.html;
       sourceLabel = fetched.finalUrl;
     } else {
@@ -148,18 +196,51 @@ async function runCheck(target, flags) {
     result = auditHtml(html, { url: sourceLabel, mode: 'static' });
   }
 
+  let comparison = null;
+  if (flags.baseline) {
+    const prev = JSON.parse(await fs.readFile(path.resolve(flags.baseline), 'utf8'));
+    comparison = compareAudits(prev, result);
+  }
+
+  const brandName = flags.brand || 'a11y-advisor';
+  const productName = flags.product || result.url || 'Web Application';
+
   if (flags.html) {
     const reportPath = path.resolve(flags.html);
-    await fs.writeFile(reportPath, renderHtmlReport(result, { lang, standard }), 'utf8');
+    await fs.writeFile(reportPath, renderHtmlReport(result, { lang, standard, brandName }), 'utf8');
     console.error(`Wrote HTML consulting report: ${reportPath}`);
+  }
+  if (flags.vpat) {
+    const vpatPath = path.resolve(flags.vpat);
+    await fs.writeFile(vpatPath, generateVpatMarkdown(result, { productName, vendor: flags.vendor || brandName }), 'utf8');
+    console.error(`Wrote VPAT 2.5 draft: ${vpatPath}`);
+  }
+  if (flags['kwcag-report']) {
+    const kwcagPath = path.resolve(flags['kwcag-report']);
+    await fs.writeFile(kwcagPath, generateKwcagChecklistHtml(result, { productName, brandName }), 'utf8');
+    console.error(`Wrote KWCAG 2.2 checklist: ${kwcagPath}`);
+  }
+  if (flags.csv) {
+    const csvPath = path.resolve(flags.csv);
+    await fs.writeFile(csvPath, generateCsvReport(result, { lang }), 'utf8');
+    console.error(`Wrote CSV report: ${csvPath}`);
+  }
+  if (flags['pr-comment']) {
+    const prPath = path.resolve(flags['pr-comment']);
+    await fs.writeFile(prPath, formatPrComment(result, { comparison, lang, standard }), 'utf8');
+    console.error(`Wrote PR comment markdown: ${prPath}`);
+  }
+  if (flags.webhook) {
+    const delivery = await sendWebhookNotification(flags.webhook, result, { comparison });
+    console.error(`Webhook delivered (HTTP ${delivery.status})`);
   }
 
   if (flags.json) {
-    console.log(JSON.stringify(result, null, 2));
+    console.log(JSON.stringify(comparison ? { ...result, comparison } : result, null, 2));
   } else if (flags.prompt) {
     console.log(generateConsultingPrompt(result, { lang, standard }));
   } else {
-    console.log(formatTerminalSummary(result, { lang, standard }));
+    console.log(formatTerminalSummary(result, { lang, standard, comparison }));
   }
 
   if (flags['min-score'] !== undefined) {
@@ -192,6 +273,11 @@ async function main() {
 
   if (cmd === 'mcp') {
     startMcpServer();
+    return;
+  }
+
+  if (cmd === 'compare') {
+    await runCompare(positional[1], positional[2], flags);
     return;
   }
 

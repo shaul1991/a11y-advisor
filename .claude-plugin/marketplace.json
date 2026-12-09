@@ -1,0 +1,15 @@
+{
+  "name": "a11y-advisor-marketplace",
+  "owner": {
+    "name": "shaul1991",
+    "url": "https://github.com/shaul1991"
+  },
+  "plugins": [
+    {
+      "name": "a11y-advisor",
+      "source": "./",
+      "version": "0.2.0",
+      "description": "Free, zero-key WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS accessibility audit & AI consulting MCP toolkit."
+    }
+  ]
+}

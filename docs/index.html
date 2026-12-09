@@ -3,38 +3,68 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>a11y-advisor — Free Web Accessibility Audit & AI Consulting (WCAG 2.2 · KWCAG 2.2 · EAA · ADA)</title>
-  <meta name="description" content="Free, zero-key web accessibility audit CLI, local MCP server, Chrome Extension, and AI consulting prompt generator mapped to WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS X 8341-3." />
+  <title>a11y-advisor v0.2.0 — Free Web Accessibility Audit & AI Consulting (WCAG 2.2 · KWCAG 2.2 · EAA · ADA · JIS)</title>
+  <meta name="description" content="Free, zero-key web accessibility audit checklist, CLI, local MCP server, and Chrome Extension mapped to WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS X 8341-3." />
   <style>
-    :root { --bg:#0a0f1f; --panel:#121a34; --text:#eef2ff; --muted:#9fb0d6; --border:#27345f; --accent:#5a78ff; }
+    :root { --bg:#0a0f1f; --panel:#121a34; --text:#eef2ff; --muted:#9fb0d6; --border:#27345f; --accent:#5a78ff; --crit:#ff5d73; --ser:#ff9f43; --mod:#feca57; --min:#48dbfb; --ok:#2ecc71; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
-    .skip { position:absolute; left:-9999px; }
-    .skip:focus { position:fixed; left:12px; top:12px; z-index:99; background:#fff; color:#000; padding:8px 12px; border-radius:6px; }
-    header, main, footer { max-width:960px; margin:0 auto; padding:24px 20px; }
-    header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
-    .brand { font-weight:800; font-size:18px; }
-    .pill { display:inline-block; font-size:12px; padding:3px 10px; border-radius:999px; background:#1c2852; color:#c7d6ff; margin-right:6px; margin-bottom:6px; }
-    .hero { padding:40px 0 24px; }
-    h1 { font-size:clamp(28px,4vw,42px); line-height:1.2; margin:0 0 14px; }
-    .lead { color:var(--muted); font-size:17px; max-width:720px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin:28px 0; }
-    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; }
+    .skip { position:absolute; left:-9999px; top:0; z-index:99; background:#fff; color:#0a0f1f; padding:10px 14px; font-weight:700; border-radius:0 0 8px 0; text-decoration:none; }
+    .skip:focus { left:12px; top:8px; outline:3px solid #5a78ff; }
+    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    header, main, footer { max-width:980px; margin:0 auto; padding:20px; }
+    header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border); }
+    .brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:18px; }
+    .ver { font-size:11px; padding:2px 8px; border-radius:999px; background:#1c2852; color:#c7d6ff; }
+    .nav-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    select, input[type="url"], textarea { background:#080d1b; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:14px; }
+    select:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible { outline:3px solid #8fb0ff; outline-offset:2px; }
+    .pill { display:inline-block; font-size:12px; padding:3px 10px; border-radius:999px; background:#1c2852; color:#c7d6ff; margin:0 6px 6px 0; }
+    .hero { padding:28px 0 18px; }
+    h1 { font-size:clamp(26px,4vw,40px); line-height:1.2; margin:8px 0 12px; }
+    .lead { color:var(--muted); max-width:760px; margin:0 0 18px; }
+    .audit-form { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    .audit-form input[type="url"] { flex:1; min-width:240px; }
+    .btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; font-size:14px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+    .btn.sec { background:#1d2a54; }
+    .samples { display:flex; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--muted); align-items:center; }
+    .samples button { background:#162144; color:#c7d6ff; border:1px solid var(--border); border-radius:999px; padding:4px 10px; cursor:pointer; font-size:12px; }
+    .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; margin:18px 0; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:16px; }
+    .kpi { background:#0c1328; border:1px solid var(--border); border-radius:10px; padding:12px; }
+    .kpi .v { font-size:26px; font-weight:800; }
+    .kpi .l { font-size:12px; color:var(--muted); }
+    .finding { background:#0c1328; border:1px solid var(--border); border-left:4px solid var(--mod); border-radius:8px; padding:12px; margin-bottom:10px; }
+    .finding.critical { border-left-color:var(--crit); }
+    .finding.serious { border-left-color:var(--ser); }
+    .finding.minor { border-left-color:var(--min); }
+    .f-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:4px; }
+    .f-meta { font-size:12px; color:var(--muted); }
+    .hidden { display:none; }
     pre { background:#060a14; border:1px solid var(--border); border-radius:10px; padding:14px; overflow:auto; font-size:13px; }
-    .cta { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding:10px 16px; border-radius:8px; font-weight:600; margin-right:8px; margin-top:8px; }
-    .cta.sec { background:#1d2a54; }
-    button.lang { background:#1d2a54; color:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 12px; cursor:pointer; }
     a { color:#8fb0ff; }
     footer { border-top:1px solid var(--border); color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; }
   </style>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to main content</a>
+  <a class="skip" href="#main-content">Skip to main content</a>
   <header>
-    <div class="brand">a11y-advisor <span class="pill">v0.1.0</span></div>
-    <button id="langBtn" class="lang" type="button">한국어</button>
+    <div class="brand">a11y-advisor <span class="ver">v0.2.0</span></div>
+    <div class="nav-actions">
+      <label class="sr-only" for="langSelect">Language</label>
+      <select id="langSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="ko">한국어</option>
+        <option value="ja">日本語</option>
+        <option value="zh">中文</option>
+        <option value="es">Español</option>
+      </select>
+      <a class="btn sec" href="https://github.com/shaul1991/a11y-advisor/releases/latest/download/a11y-advisor-chrome-extension.zip">Chrome Extension (.zip)</a>
+      <a class="btn sec" href="https://github.com/shaul1991/a11y-advisor">GitHub</a>
+    </div>
   </header>
-  <main id="main">
+
+  <main id="main-content">
     <section class="hero">
       <div>
         <span class="pill">WCAG 2.2 AA</span>
@@ -43,60 +73,152 @@
         <span class="pill">US ADA</span>
         <span class="pill">JIS X 8341-3</span>
       </div>
-      <h1 data-en="Zero-Key Web Accessibility Audit &amp; AI Consulting" data-ko="API 키 없는 웹 접근성 자동 감사 &amp; AI 컨설팅">Zero-Key Web Accessibility Audit &amp; AI Consulting</h1>
-      <p class="lead" data-en="Deterministic WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS checks across CLI, local stdio MCP server, and live-DOM Chrome Extension — with copy-ready AI remediation prompts." data-ko="CLI · 로컬 MCP 서버 · 실제 DOM/명도 대비 Chrome Extension으로 WCAG 2.2 · KWCAG 2.2 · EAA · ADA · JIS 접근성을 점검하고, Claude·Codex·Cursor용 AI 수정 컨설팅 프롬프트를 즉시 생성합니다.">Deterministic WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS checks across CLI, local stdio MCP server, and live-DOM Chrome Extension — with copy-ready AI remediation prompts.</p>
-      <a class="cta" href="https://github.com/shaul1991/a11y-advisor">GitHub</a>
-      <a class="cta sec" href="https://search-visibility.js.org/">Sister Project: search-visibility</a>
+      <h1 id="heroTitle">Zero-Key Web Accessibility Audit &amp; AI Consulting</h1>
+      <p id="heroSub" class="lead">Enter any public URL to audit 26 WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS rules and generate a copy-ready AI consulting prompt for Claude, Codex, or Cursor.</p>
+
+      <form id="auditForm" class="audit-form">
+        <label class="sr-only" for="urlInput">Public website URL to audit</label>
+        <input id="urlInput" type="url" placeholder="https://example.com" required />
+        <label class="sr-only" for="stdSelect">Compliance standard</label>
+        <select id="stdSelect" aria-label="Compliance standard">
+          <option value="wcag">WCAG 2.2 (AA)</option>
+          <option value="kwcag">KWCAG 2.2 (KR)</option>
+          <option value="eaa">EAA (EU)</option>
+          <option value="ada">ADA (US)</option>
+          <option value="jis">JIS X 8341-3 (JP)</option>
+        </select>
+        <button id="runBtn" class="btn" type="submit">Run Accessibility Audit</button>
+      </form>
+      <div class="samples">
+        <span>Try:</span>
+        <button type="button" data-url="https://search-visibility.js.org/">search-visibility.js.org</button>
+        <button type="button" data-url="https://shaul1991.github.io/a11y-advisor/">a11y-advisor</button>
+        <button type="button" data-url="https://example.com/">example.com</button>
+      </div>
     </section>
 
-    <section class="grid" aria-label="Features">
-      <div class="card">
-        <h2 data-en="1. Global + Local Compliance" data-ko="1. 글로벌·로컬 5대 규제 매핑">1. Global + Local Compliance</h2>
-        <p data-en="Maps every violation to WCAG 2.2, Korean KWCAG 2.2, EU EAA, US ADA litigation risk, and Japanese JIS X 8341-3." data-ko="모든 위반 항목을 WCAG 2.2, 한국 KWCAG 2.2, 유럽 EAA, 미국 ADA 소송 리스크, 일본 JIS X 8341-3에 자동 매핑합니다.">Maps every violation to WCAG 2.2, Korean KWCAG 2.2, EU EAA, US ADA litigation risk, and Japanese JIS X 8341-3.</p>
+    <section id="statusBox" class="panel hidden" aria-live="polite"></section>
+
+    <section id="resultBox" class="panel hidden" aria-label="Audit Results">
+      <div id="kpiGrid" class="kpis"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button id="copyPromptBtn" class="btn" type="button">Copy AI Consulting Prompt</button>
+        <span id="copyMsg" style="font-size:13px;color:var(--ok);align-self:center;"></span>
       </div>
-      <div class="card">
-        <h2 data-en="2. Live DOM Chrome Extension" data-ko="2. 실시간 DOM 크롬 익스텐션">2. Live DOM Chrome Extension</h2>
-        <p data-en="Measures actual computed color contrast (4.5:1 / 3:1), WCAG 2.2 touch target sizes (24×24px), and highlights failing elements on the page." data-ko="실제 렌더링된 화면에서 명도 대비(4.5:1 / 3:1), WCAG 2.2 터치 타깃 크기(24×24px)를 실측하고 페이지 내 위반 요소를 빨간 테두리로 표시합니다.">Measures actual computed color contrast (4.5:1 / 3:1), WCAG 2.2 touch target sizes (24×24px), and highlights failing elements on the page.</p>
-      </div>
-      <div class="card">
-        <h2 data-en="3. Zero-Key AI Consulting" data-ko="3. 무키(Zero-Key) AI 컨설팅">3. Zero-Key AI Consulting</h2>
-        <p data-en="Generates structured remediation prompts and manual-check checklists (~60% beyond automation) for Claude, Codex, Cursor, or ChatGPT." data-ko="외부 API 키 없이 Claude·Codex·Cursor에 바로 붙여넣을 수 있는 Before/After 수정 프롬프트와 수동 검토 체크리스트(~60% 영역)를 생성합니다.">Generates structured remediation prompts and manual-check checklists (~60% beyond automation) for Claude, Codex, Cursor, or ChatGPT.</p>
-      </div>
+      <div id="findingsContainer"></div>
+      <h2 style="margin-top:20px;">AI Consulting Prompt</h2>
+      <label class="sr-only" for="promptArea">Generated AI consulting prompt</label>
+      <textarea id="promptArea" readonly style="width:100%;min-height:220px;font-family:ui-monospace,monospace;font-size:12px;"></textarea>
     </section>
 
-    <section aria-label="Quick start">
-      <h2 data-en="Quick Start" data-ko="빠른 시작">Quick Start</h2>
-      <pre><code># 1. Audit any URL or local HTML file + generate AI consulting prompt
+    <section class="panel" aria-label="CLI and MCP">
+      <h2>CLI · Site Crawl · Local MCP Server</h2>
+      <pre><code># Single URL + AI consulting prompt (EN / KO / JA / ZH / ES)
 npx a11y-advisor check https://example.com --lang ko --standard kwcag --prompt
 
-# 2. Export standalone HTML consulting report
-npx a11y-advisor check https://example.com --html a11y-report.html
+# Multi-page site crawl (up to 50 pages)
+npx a11y-advisor check https://example.com --crawl --max-pages 15
 
-# 3. CI Gate (fail on critical issues or score &lt; 80)
-npx a11y-advisor check https://example.com --min-score 80 --fail-on critical
+# Optional live browser DOM contrast &amp; target-size audit
+npx a11y-advisor check https://example.com --browser
 
-# 4. Run local stdio MCP server for Claude Code / Codex / Cursor
+# Local stdio MCP server for Claude Code / Codex / Cursor
 npx a11y-advisor mcp</code></pre>
     </section>
   </main>
+
   <footer>
-    <span>MIT License · Built by <a href="https://github.com/shaul1991">shaul1991</a></span>
+    <span>MIT License · <a href="https://www.npmjs.com/package/a11y-advisor">npm</a> · <a href="https://github.com/shaul1991/a11y-advisor">GitHub</a></span>
     <span>Sister OSS: <a href="https://search-visibility.js.org/">search-visibility (SEO &amp; AI Search)</a></span>
   </footer>
+
   <script>
-    let lang = (navigator.language || '').startsWith('ko') ? 'ko' : 'en';
-    function applyLang() {
-      document.documentElement.lang = lang;
-      document.getElementById('langBtn').textContent = lang === 'ko' ? 'English' : '한국어';
-      document.querySelectorAll('[data-en]').forEach((el) => {
-        el.textContent = el.getAttribute(`data-${lang}`);
-      });
+    const API_BASE = "https://a11y-advisor-web.shaul1991.workers.dev";
+    const UI = {
+      en: { title: 'Zero-Key Web Accessibility Audit & AI Consulting', sub: 'Enter any public URL to audit WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS rules and generate a copy-ready AI consulting prompt.', run: 'Run Accessibility Audit', loading: 'Auditing URL...', copy: 'Copy AI Consulting Prompt', copied: 'Copied to clipboard!', ok: 'No automated violations found. Check the manual verification list in the AI prompt.' },
+      ko: { title: 'API 키 없는 웹 접근성 자동 감사 & AI 컨설팅', sub: '공개 URL을 입력하면 WCAG 2.2 · KWCAG 2.2 · EAA · ADA · JIS 접근성을 점검하고 Claude·Codex·Cursor용 AI 수정 프롬프트를 즉시 생성합니다.', run: '접근성 검사 실행', loading: 'URL 접근성 검사 중...', copy: 'AI 컨설팅 프롬프트 복사', copied: '클립보드에 복사되었습니다!', ok: '자동 검출된 위반이 없습니다. AI 프롬프트의 수동 검토 체크리스트를 확인하세요.' },
+      ja: { title: 'APIキー不要のWebアクセシビリティ監査 & AIコンサルティング', sub: '公開URLを入力すると WCAG 2.2・JIS X 8341-3・EAA・ADA・KWCAG 2.2 をチェックし、AI修正プロンプトを自動生成します。', run: 'アクセシビリティ診断', loading: '診断中...', copy: 'AIコンサルプロンプトをコピー', copied: 'コピーしました！', ok: '自動検出された違反はありません。' },
+      zh: { title: '免 API 密钥的 Web 无障碍审计与 AI 咨询', sub: '输入公开 URL 即可按 WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS 规则检测，并生成可直接复制的 AI 修复提示词。', run: '开始无障碍检测', loading: '正在检测 URL...', copy: '复制 AI 咨询提示词', copied: '已复制到剪贴板！', ok: '未检测到自动化违规项。' },
+      es: { title: 'Auditoría de Accesibilidad Web y Consultoría IA sin Claves', sub: 'Ingresa una URL pública para auditar WCAG 2.2 / EAA / ADA / KWCAG / JIS y copiar un prompt estructurado de remediación IA.', run: 'Ejecutar Auditoría', loading: 'Auditando URL...', copy: 'Copiar Prompt de Consultoría IA', copied: '¡Copiado!', ok: 'No se detectaron violaciones automáticas.' }
+    };
+    const langSel = document.getElementById('langSelect');
+    const detected = (navigator.language || 'en').slice(0, 2);
+    langSel.value = UI[detected] ? detected : 'en';
+    function applyUi() {
+      const t = UI[langSel.value] || UI.en;
+      document.documentElement.lang = langSel.value;
+      document.getElementById('heroTitle').textContent = t.title;
+      document.getElementById('heroSub').textContent = t.sub;
+      document.getElementById('runBtn').textContent = t.run;
+      document.getElementById('copyPromptBtn').textContent = t.copy;
     }
-    document.getElementById('langBtn').addEventListener('click', () => {
-      lang = lang === 'ko' ? 'en' : 'ko';
-      applyLang();
+    langSel.addEventListener('change', applyUi);
+    applyUi();
+
+    async function runAudit(url) {
+      const t = UI[langSel.value] || UI.en;
+      const statusBox = document.getElementById('statusBox');
+      const resultBox = document.getElementById('resultBox');
+      statusBox.textContent = t.loading;
+      statusBox.classList.remove('hidden');
+      resultBox.classList.add('hidden');
+      try {
+        const qs = new URLSearchParams({ url, lang: langSel.value, standard: document.getElementById('stdSelect').value });
+        const res = await fetch(API_BASE + '/api/audit?' + qs.toString());
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        statusBox.classList.add('hidden');
+        resultBox.classList.remove('hidden');
+        const s = data.audit.summary;
+        document.getElementById('kpiGrid').innerHTML =
+          '<div class="kpi"><div class="v">' + s.score + '/100</div><div class="l">Score (' + s.grade + ')</div></div>' +
+          '<div class="kpi"><div class="v">' + s.bySeverity.critical + '</div><div class="l">Critical</div></div>' +
+          '<div class="kpi"><div class="v">' + s.bySeverity.serious + '</div><div class="l">Serious</div></div>' +
+          '<div class="kpi"><div class="v">' + (s.bySeverity.moderate + s.bySeverity.minor) + '</div><div class="l">Moderate/Minor</div></div>';
+        const fc = document.getElementById('findingsContainer');
+        fc.innerHTML = '';
+        if (!data.grouped.length) {
+          const p = document.createElement('p');
+          p.style.color = 'var(--ok)';
+          p.textContent = '✅ ' + t.ok;
+          fc.appendChild(p);
+        } else {
+          for (const g of data.grouped) {
+            const div = document.createElement('div');
+            div.className = 'finding ' + g.severity;
+            const head = document.createElement('div');
+            head.className = 'f-head';
+            head.textContent = '[' + g.severity.toUpperCase() + '] ' + g.title + ' (' + g.count + 'x)';
+            const meta = document.createElement('div');
+            meta.className = 'f-meta';
+            meta.textContent = 'Role: ' + g.role + ' · WCAG ' + g.standards.wcag + ' · KWCAG ' + g.standards.kwcag + ' · ' + g.standards.eaa;
+            const fix = document.createElement('div');
+            fix.style.marginTop = '4px';
+            fix.textContent = g.fix;
+            div.append(head, meta, fix);
+            fc.appendChild(div);
+          }
+        }
+        document.getElementById('promptArea').value = data.consultingPrompt || '';
+      } catch (err) {
+        statusBox.textContent = 'Error: ' + (err.message || err);
+      }
+    }
+
+    document.getElementById('auditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runAudit(document.getElementById('urlInput').value.trim());
     });
-    applyLang();
+    document.querySelectorAll('.samples button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('urlInput').value = btn.dataset.url;
+        runAudit(btn.dataset.url);
+      });
+    });
+    document.getElementById('copyPromptBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById('promptArea').value);
+      document.getElementById('copyMsg').textContent = (UI[langSel.value] || UI.en).copied;
+    });
   </script>
 </body>
 </html>

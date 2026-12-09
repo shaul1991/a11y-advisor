@@ -1,0 +1,18 @@
+{
+  "name": "a11y-advisor",
+  "version": "0.2.0",
+  "description": "Free, zero-key web accessibility (WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS) audit CLI, site crawler, local MCP server, and AI consulting prompt generator.",
+  "author": {
+    "name": "shaul1991",
+    "url": "https://github.com/shaul1991"
+  },
+  "homepage": "https://shaul1991.github.io/a11y-advisor/",
+  "repository": "https://github.com/shaul1991/a11y-advisor",
+  "license": "MIT",
+  "mcpServers": {
+    "a11y-advisor": {
+      "command": "npx",
+      "args": ["-y", "a11y-advisor", "mcp"]
+    }
+  }
+}

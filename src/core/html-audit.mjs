@@ -24,6 +24,18 @@ const AMBIGUOUS_LINK_TEXTS = new Set([
 const PLACEHOLDER_ALT_RE = /^(img|image|photo|picture|icon|graphic|banner|logo|untitled|사진|이미지|그림|아이콘|배너)$/i;
 const FILENAME_ALT_RE = /\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i;
 const BCP47_RE = /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/;
+const VALID_ARIA_ROLES = new Set([
+  'alert', 'alertdialog', 'application', 'article', 'banner', 'blockquote', 'button', 'caption',
+  'cell', 'checkbox', 'code', 'columnheader', 'combobox', 'complementary', 'contentinfo',
+  'definition', 'deletion', 'dialog', 'directory', 'document', 'emphasis', 'feed', 'figure',
+  'form', 'generic', 'grid', 'gridcell', 'group', 'heading', 'img', 'insertion', 'link', 'list',
+  'listbox', 'listitem', 'log', 'main', 'mark', 'marquee', 'math', 'meter', 'menu', 'menubar',
+  'menuitem', 'menuitemcheckbox', 'menuitemradio', 'navigation', 'none', 'note', 'option',
+  'paragraph', 'presentation', 'progressbar', 'radio', 'radiogroup', 'region', 'row', 'rowgroup',
+  'rowheader', 'scrollbar', 'search', 'searchbox', 'separator', 'slider', 'spinbutton', 'status',
+  'strong', 'subscript', 'superscript', 'switch', 'tab', 'table', 'tablist', 'tabpanel', 'term',
+  'textbox', 'time', 'timer', 'toolbar', 'tooltip', 'tree', 'treegrid', 'treeitem'
+]);
 
 function stripCommentsAndScripts(html) {
   return html
@@ -151,7 +163,7 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
     }
   }
 
-  // 3. meta-viewport-zoom
+  // 3. meta-viewport-zoom & 3b. meta-refresh-redirect
   const metaRe = /<meta\b([^>]*)>/gi;
   let metaMatch;
   while ((metaMatch = metaRe.exec(cleaned))) {
@@ -166,6 +178,17 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
           selector: 'meta[name="viewport"]',
           snippet: snippetOf(metaMatch[0]),
           detail: attrs.content
+        });
+      }
+    }
+    if ((attrs['http-equiv'] || '').toLowerCase() === 'refresh' && attrs.content) {
+      const delayMatch = attrs.content.trim().match(/^(\d+)/);
+      const delaySec = delayMatch ? Number(delayMatch[1]) : 0;
+      if (delaySec > 0) {
+        addFinding(findings, 'meta-refresh-redirect', {
+          selector: 'meta[http-equiv="refresh"]',
+          snippet: snippetOf(metaMatch[0]),
+          detail: `content="${attrs.content}"`
         });
       }
     }
@@ -230,6 +253,13 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
         selector: attrs.id ? `${tag}#${attrs.id}` : attrs.name ? `${tag}[name="${attrs.name}"]` : tag,
         snippet: snippetOf(fcMatch[0]),
         detail: `${tag}${tag === 'input' ? `[type="${type}"]` : ''} has no label`
+      });
+    }
+    if ((attrs['aria-invalid'] || '').toLowerCase() === 'true' && !attrs['aria-describedby']?.trim() && !attrs['aria-errormessage']?.trim()) {
+      addFinding(findings, 'form-error-describedby', {
+        selector: attrs.id ? `${tag}#${attrs.id}` : tag,
+        snippet: snippetOf(fcMatch[0]),
+        detail: 'aria-invalid="true" without aria-describedby or aria-errormessage'
       });
     }
   }
@@ -424,9 +454,44 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
     }
   }
 
+  // 20. aria-valid-role
+  const roleRe = /<([a-z0-9-]+)\b([^>]*\brole\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*)>/gi;
+  let roleMatch;
+  while ((roleMatch = roleRe.exec(cleaned))) {
+    const rawRoles = (roleMatch[3] || roleMatch[4] || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!rawRoles.length) continue;
+    const valid = rawRoles.some((r) => VALID_ARIA_ROLES.has(r));
+    if (!valid) {
+      addFinding(findings, 'aria-valid-role', {
+        selector: `${roleMatch[1]}[role="${rawRoles.join(' ')}"]`,
+        snippet: snippetOf(roleMatch[0]),
+        detail: `Unknown ARIA role "${rawRoles.join(' ')}"`
+      });
+    }
+  }
+
+  // 21. dialog-accessible
+  const dialogRe = /<(dialog|[a-z0-9-]+)\b([^>]*)>/gi;
+  let dlgMatch;
+  while ((dlgMatch = dialogRe.exec(cleaned))) {
+    const tag = dlgMatch[1].toLowerCase();
+    const attrs = parseAttrs(dlgMatch[2]);
+    const role = (attrs.role || '').toLowerCase();
+    const isDialog = tag === 'dialog' || role === 'dialog' || role === 'alertdialog';
+    if (!isDialog) continue;
+    if ((attrs['aria-hidden'] || '').toLowerCase() === 'true') continue;
+    if (!hasAriaName(attrs) && !attrs.title?.trim()) {
+      addFinding(findings, 'dialog-accessible', {
+        selector: attrs.id ? `${tag}#${attrs.id}` : `${tag}${role ? `[role="${role}"]` : ''}`,
+        snippet: snippetOf(dlgMatch[0]),
+        detail: 'Dialog missing aria-labelledby or aria-label'
+      });
+    }
+  }
+
   return {
     tool: 'a11y-advisor',
-    version: '0.1.0',
+    version: '0.2.0',
     mode,
     url,
     auditedAt: new Date().toISOString(),

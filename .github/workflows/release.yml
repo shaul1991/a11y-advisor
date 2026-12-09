@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       publish_npm:
-        description: "Publish package to npm (OIDC Trusted Publishing or NPM_TOKEN)"
+        description: "Publish package to npm via OIDC Trusted Publishing"
+        type: boolean
+        default: true
+      publish_registry:
+        description: "Publish server.json to the official MCP Registry"
         type: boolean
         default: true
 
@@ -48,18 +52,14 @@ jobs:
             echo "Tag v$TAG_VERSION does not match package.json version $PKG_VERSION" >&2
             exit 1
           fi
-      - name: Publish to npm
+      - name: Publish to npm (OIDC Trusted Publishing + Provenance)
         if: github.event_name == 'push' || inputs.publish_npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           PKG_VERSION="$(node -p 'require("./package.json").version')"
           if npm view "a11y-advisor@$PKG_VERSION" version >/dev/null 2>&1; then
             echo "a11y-advisor@$PKG_VERSION is already published on npm; skipping publish."
-          elif [ -n "${NODE_AUTH_TOKEN:-}" ]; then
-            npm publish --provenance --access public
           else
-            npm publish --provenance --access public || echo "::warning::npm publish skipped/failed — configure NPM_TOKEN secret or npm OIDC Trusted Publishing for first release."
+            npm publish --provenance --access public
           fi
       - name: Create or update GitHub Release and upload Chrome Extension zip
         if: startsWith(github.ref, 'refs/tags/v')
@@ -75,3 +75,48 @@ jobs:
           fi
           (cd extension && zip -r ../a11y-advisor-chrome-extension.zip . -x "*.DS_Store" "__MACOSX/*")
           gh release upload "$GITHUB_REF_NAME" a11y-advisor-chrome-extension.zip --clobber
+
+  publish-registry:
+    needs: publish
+    if: github.event_name == 'push' || inputs.publish_registry
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Wait for npm package availability
+        run: |
+          PKG_VERSION="$(node -p 'require("./package.json").version')"
+          for i in $(seq 1 20); do
+            if npm view "a11y-advisor@$PKG_VERSION" version >/dev/null 2>&1; then
+              echo "Found a11y-advisor@$PKG_VERSION on npm"
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "Timed out waiting for a11y-advisor@$PKG_VERSION on npm" >&2
+          exit 1
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Verify and unpack pinned mcp-publisher
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl -fsSLO "$base_url/$archive"
+          curl -fsSLO "$base_url/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar -xzf "$archive" mcp-publisher
+      - name: Validate and publish to official MCP Registry
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" validate
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

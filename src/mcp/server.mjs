@@ -1,11 +1,12 @@
 import { fetchPublicHtml } from '../core/fetch-safe.mjs';
 import { auditHtml } from '../core/html-audit.mjs';
+import { crawlSite } from '../core/crawl.mjs';
 import { generateConsultingPrompt } from '../core/consulting.mjs';
-import { listRulesByStandard, STANDARDS } from '../core/standards.mjs';
+import { listRulesByStandard, normalizeLang, STANDARDS, SUPPORTED_LANGS } from '../core/standards.mjs';
 
 const SERVER_INFO = {
   name: 'a11y-advisor',
-  version: '0.1.0'
+  version: '0.2.0'
 };
 
 const TOOLS = [
@@ -16,9 +17,21 @@ const TOOLS = [
       type: 'object',
       properties: {
         url: { type: 'string', description: 'Public http(s) URL to audit.' },
-        lang: { type: 'string', enum: ['en', 'ko'], default: 'en' },
+        lang: { type: 'string', enum: SUPPORTED_LANGS, default: 'en' },
         standard: { type: 'string', enum: ['wcag', 'kwcag', 'eaa', 'ada', 'jis'], default: 'wcag' },
         includePrompt: { type: 'boolean', default: true }
+      },
+      required: ['url']
+    }
+  },
+  {
+    name: 'crawl_site',
+    description: 'Crawl up to N same-origin pages starting from a public URL and aggregate site-wide accessibility scores and repeated violations.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'Starting public http(s) URL.' },
+        maxPages: { type: 'integer', minimum: 1, maximum: 50, default: 10 }
       },
       required: ['url']
     }
@@ -30,7 +43,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         html: { type: 'string', description: 'Raw HTML document or fragment to audit.' },
-        lang: { type: 'string', enum: ['en', 'ko'], default: 'en' },
+        lang: { type: 'string', enum: SUPPORTED_LANGS, default: 'en' },
         standard: { type: 'string', enum: ['wcag', 'kwcag', 'eaa', 'ada', 'jis'], default: 'wcag' },
         includePrompt: { type: 'boolean', default: true }
       },
@@ -39,7 +52,7 @@ const TOOLS = [
   },
   {
     name: 'get_standard_mapping',
-    description: 'List all accessibility rules and their mappings across WCAG 2.2, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.',
+    description: 'List all 26 accessibility rules and their mappings across WCAG 2.2, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -50,7 +63,7 @@ const TOOLS = [
 ];
 
 async function handleToolCall(name, args = {}) {
-  const lang = args.lang === 'ko' ? 'ko' : 'en';
+  const lang = normalizeLang(args.lang);
   const standard = STANDARDS[args.standard] ? args.standard : 'wcag';
 
   if (name === 'audit_url') {
@@ -66,6 +79,14 @@ async function handleToolCall(name, args = {}) {
       consultingPrompt: args.includePrompt !== false ? generateConsultingPrompt(result, { lang, standard }) : undefined
     };
     return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }] };
+  }
+
+  if (name === 'crawl_site') {
+    if (!args.url || typeof args.url !== 'string') {
+      throw new Error('Missing required parameter: url');
+    }
+    const result = await crawlSite(args.url, { maxPages: args.maxPages || 10 });
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
   }
 
   if (name === 'audit_html') {
@@ -95,7 +116,6 @@ export async function handleRpcMessage(msg) {
   if (!msg || typeof msg !== 'object') return null;
   const { id, method, params } = msg;
 
-  // Notifications have no id
   if (method === 'notifications/initialized' || method === 'initialized') {
     return null;
   }

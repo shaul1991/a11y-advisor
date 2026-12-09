@@ -126,12 +126,59 @@ test('SSRF protection blocks localhost, private IPs, metadata, and non-http sche
   assert.equal(ok, 'https://93.184.216.34/');
 });
 
-test('all 5 standards and 22 rules are consistently mapped', () => {
+test('all 5 standards, 5 languages, and 26 rules are consistently mapped', () => {
   assert.equal(Object.keys(STANDARDS).length, 5);
-  assert.equal(Object.keys(RULES).length, 22);
+  assert.equal(Object.keys(RULES).length, 26);
   const kwcagList = listRulesByStandard('kwcag');
-  assert.equal(kwcagList.length, 22);
-  assert.ok(kwcagList.every((r) => Boolean(r.standardRef && r.title.en && r.title.ko)));
+  assert.equal(kwcagList.length, 26);
+  assert.ok(kwcagList.every((r) => Boolean(r.standardRef && r.title.en && r.title.ko && r.title.ja && r.title.zh && r.title.es)));
+});
+
+test('v0.2.0 new rules detect dialog-accessible, form-error-describedby, aria-valid-role, and meta-refresh-redirect', () => {
+  const html = `<!doctype html><html lang="en"><head><title>T</title><meta http-equiv="refresh" content="5;url=https://example.com"></head>
+  <body><main><h1>H</h1>
+    <dialog open><p>Hi</p></dialog>
+    <label for="e">Email</label><input id="e" aria-invalid="true" />
+    <div role="notarole">Bad role</div>
+  </main></body></html>`;
+  const res = auditHtml(html);
+  const ids = new Set(res.findings.map((f) => f.ruleId));
+  for (const r of ['meta-refresh-redirect', 'dialog-accessible', 'form-error-describedby', 'aria-valid-role']) {
+    assert.ok(ids.has(r), `Expected ${r}`);
+  }
+});
+
+test('multi-page crawler aggregates average score and site-wide repeated issues', async () => {
+  const { crawlSite } = await import('../src/core/crawl.mjs');
+  const pages = {
+    'https://site.test/': { finalUrl: 'https://site.test/', status: 200, contentType: 'text/html', html: '<html lang="en"><head><title>Home</title></head><body><main><h1>Home</h1><a href="/about">About</a><img src="a.png"></main></body></html>' },
+    'https://site.test/about': { finalUrl: 'https://site.test/about', status: 200, contentType: 'text/html', html: '<html lang="en"><head><title>About</title></head><body><main><h1>About</h1><img src="b.png"></main></body></html>' }
+  };
+  const res = await crawlSite('https://site.test/', { maxPages: 5, fetchFn: async (u) => pages[u] });
+  assert.equal(res.summary.pagesAudited, 2);
+  assert.equal(res.commonIssues[0].ruleId, 'img-alt');
+  assert.equal(res.commonIssues[0].affectedPages, 2);
+});
+
+test('Cloudflare Worker serves landing HTML, blocks SSRF, and audits posted HTML', async () => {
+  const worker = (await import('../web/worker.mjs')).default;
+  const homeRes = await worker.fetch(new Request('https://a11y-advisor-web.test/'));
+  assert.equal(homeRes.status, 200);
+  const homeHtml = await homeRes.text();
+  assert.match(homeHtml, /a11y-advisor/);
+
+  const ssrfRes = await worker.fetch(new Request('https://a11y-advisor-web.test/api/audit?url=http://127.0.0.1/'));
+  assert.equal(ssrfRes.status, 400);
+
+  const postRes = await worker.fetch(new Request('https://a11y-advisor-web.test/api/audit-html', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ html: '<button></button>', lang: 'ja', standard: 'jis' })
+  }));
+  assert.equal(postRes.status, 200);
+  const postData = await postRes.json();
+  assert.equal(postData.audit.findings[0].ruleId, 'button-name');
+  assert.match(postData.consultingPrompt, /JIS X 8341-3/);
 });
 
 test('MCP JSON-RPC handler supports initialize, tools/list, audit_html, and get_standard_mapping', async () => {
@@ -140,7 +187,7 @@ test('MCP JSON-RPC handler supports initialize, tools/list, audit_html, and get_
 
   const listRes = await handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
   const toolNames = listRes.result.tools.map((t) => t.name);
-  assert.deepEqual(toolNames, ['audit_url', 'audit_html', 'get_standard_mapping']);
+  assert.deepEqual(toolNames, ['audit_url', 'crawl_site', 'audit_html', 'get_standard_mapping']);
 
   const callRes = await handleRpcMessage({
     jsonrpc: '2.0',
@@ -162,6 +209,7 @@ test('Chrome Extension manifest meets MV3 and Chrome Web Store 132-char descript
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.description.length <= 132, `Description too long: ${manifest.description.length}`);
   assert.deepEqual(manifest.permissions, ['activeTab', 'scripting']);
+  assert.equal(manifest.icons['128'], 'icons/icon-128.png');
 });
 
 test('CLI check runs on docs/index.html and passes CI gate with score 100', async () => {

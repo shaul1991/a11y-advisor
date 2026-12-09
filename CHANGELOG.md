@@ -2,6 +2,17 @@
 
 All notable changes to `a11y-advisor` will be documented in this file.
 
+## [0.2.0] - 2026-12-09
+
+### Added
+- **Live Web Checklist + Cloudflare Worker API (`web/worker.mjs`):** Instant zero-install URL accessibility audit (`/api/audit`) and interactive 5-language checklist UI deployed to Cloudflare Workers & GitHub Pages.
+- **Multi-Page Site Crawler (`--crawl --max-pages N`) & MCP `crawl_site` tool:** Aggregates site-wide average accessibility score and ranks repeated cross-page violations.
+- **Optional Live Browser Audit (`--browser`):** Runs shared live-DOM contrast (4.5:1 / 3:1) and WCAG 2.2 target-size (24×24px) checks via local Playwright when installed, while keeping zero runtime dependencies by default.
+- **5-Language Support (`en`, `ko`, `ja`, `zh`, `es`):** Full localization for rule titles, fixes, AI consulting prompts, manual checklists, and Web UI.
+- **4 Additional Accessibility Rules (26 total):** `dialog-accessible`, `form-error-describedby`, `aria-valid-role`, `meta-refresh-redirect`.
+- **Chrome Extension Icons (`16/48/128px PNG`):** Official icons wired into `extension/manifest.json`.
+- **Ecosystem Integrations:** `.claude-plugin/` marketplace manifests and automated official **MCP Registry** publishing in `release.yml`.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

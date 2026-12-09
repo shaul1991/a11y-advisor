@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Live audit regression cases</title>
+  <style>
+    .row { display: flex; margin-bottom: 40px; gap: 4px; }
+    .tight { gap: 0; }
+    .row button { width: 20px; height: 20px; padding: 0; }
+    .other { display: grid; justify-items: start; gap: 24px; }
+    .other button, .other a, .other input { min-width: 50px; min-height: 32px; }
+  </style>
+</head>
+<body><main>
+  <h1>Rendered DOM regression cases</h1>
+  <div class="row"><button id="spacedA">A</button><button id="spacedB">B</button></div>
+  <div class="row tight"><button id="tightA">C</button><button id="tightB">D</button></div>
+  <div class="other">
+    <span id="label" hidden>Save</span>
+    <button id="goodRef" aria-labelledby="label"></button>
+    <button id="badRef" aria-labelledby="missing"></button>
+    <button id="whitespace" aria-label="  "></button>
+    <button id="hiddenText"><span aria-hidden="true">Icon</span></button>
+    <button id="icon"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Save"></button>
+    <label for="field"><span aria-hidden="true">Search</span></label><input id="field">
+    <label for="goodField">Search</label><input id="goodField">
+    <a id="badLink" href="#" aria-labelledby="missing"></a>
+  </div>
+</main></body></html>

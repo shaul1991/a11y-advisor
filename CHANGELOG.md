@@ -2,6 +2,13 @@
 
 All notable changes to `a11y-advisor` will be documented in this file.
 
+## [0.3.2] - 2026-12-09
+
+- Fixed accessible-name and form-label checks, duplicate-ID detection, and browser target spacing. The extension uses the CLI's standard mappings and renders finding details as text.
+- VPAT and KWCAG worksheets record automated evidence and leave conformance decisions to reviewers.
+- Crawl CI gates now fail on matching findings, failed pages or an empty audit. Action inputs are passed as literal arguments.
+- Included the browser evaluator in the npm archive. CI installs the packed CLI in an empty project and exercises static, MCP and Chromium modes. Runtime and distribution metadata use the same version.
+
 ## [0.3.1] - 2026-12-09
 
 ### Fixed (Standards Accuracy Audit)

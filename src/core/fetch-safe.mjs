@@ -1,3 +1,4 @@
+import { VERSION } from './version.mjs';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 
@@ -79,7 +80,7 @@ export async function fetchPublicHtml(rawUrl, { timeoutMs = 12000, maxBytes = 10
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const sameOrigin = new URL(currentUrl).origin === initialOrigin;
     const reqHeaders = {
-      'user-agent': 'a11y-advisor/0.3.0 (+https://github.com/shaul1991/a11y-advisor)',
+      'user-agent': `a11y-advisor/${VERSION} (+https://github.com/shaul1991/a11y-advisor)`,
       accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'
     };
     // Only attach custom auth headers / cookies on the initial origin to prevent credential leakage on cross-origin redirects

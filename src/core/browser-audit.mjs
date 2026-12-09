@@ -1,10 +1,10 @@
+import { VERSION } from './version.mjs';
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import { validatePublicUrl } from './fetch-safe.mjs';
 import { RULES } from './standards.mjs';
 import { summarizeFindings } from './html-audit.mjs';
 
-const AUDIT_DOM_PATH = path.resolve(new URL('../../extension/audit-dom.js', import.meta.url).pathname);
+const AUDIT_DOM_PATH = new URL('../../extension/audit-dom.js', import.meta.url);
 
 export async function auditWithBrowser(targetUrl, { timeoutMs = 20000, storageState = null, headers = null } = {}) {
   const safeUrl = await validatePublicUrl(targetUrl);
@@ -22,16 +22,33 @@ export async function auditWithBrowser(targetUrl, { timeoutMs = 20000, storageSt
   try {
     const ctxOpts = { viewport: { width: 1280, height: 800 } };
     if (storageState) ctxOpts.storageState = storageState;
-    if (headers && Object.keys(headers).length) ctxOpts.extraHTTPHeaders = headers;
+    const hasHeaders = headers && Object.keys(headers).length > 0;
+    if (hasHeaders) ctxOpts.serviceWorkers = 'block';
     const context = await browser.newContext(ctxOpts);
+    if (hasHeaders) {
+      const targetOrigin = new URL(safeUrl).origin;
+      await context.route('**/*', async (route) => {
+        const request = route.request();
+        if (new URL(request.url()).origin !== targetOrigin) return route.continue();
+        // Keep custom headers on this hop only. Chromium follows the returned redirect itself.
+        let response;
+        try {
+          response = await route.fetch({
+            headers: { ...request.headers(), ...headers }, maxRedirects: 0, timeout: timeoutMs
+          });
+          await route.fulfill({ response });
+        } catch {
+          await route.abort('failed');
+        } finally {
+          await response?.dispose();
+        }
+      });
+    }
     const page = await context.newPage();
     await page.goto(safeUrl, { waitUntil: 'networkidle', timeout: timeoutMs });
-    const raw = await page.evaluate((src) => {
-      // Execute the shared extension/audit-dom.js evaluator inside the rendered page
-      return Function(`return (${src.trim().replace(/;$/, '')})`)();
-    }, scriptSource);
+    const raw = await page.evaluate(scriptSource);
 
-    const enrichedFindings = (raw?.findings || []).map((f) => {
+    const enrichedFindings = raw.findings.map((f) => {
       const rule = RULES[f.ruleId];
       return {
         ruleId: f.ruleId,
@@ -47,11 +64,12 @@ export async function auditWithBrowser(targetUrl, { timeoutMs = 20000, storageSt
 
     return {
       tool: 'a11y-advisor',
-      version: '0.2.0',
+      version: VERSION,
       mode: 'browser-live',
       url: raw?.url || safeUrl,
       auditedAt: new Date().toISOString(),
       summary: summarizeFindings(enrichedFindings),
+      checkedRuleIds: raw.checkedRuleIds,
       findings: enrichedFindings
     };
   } finally {

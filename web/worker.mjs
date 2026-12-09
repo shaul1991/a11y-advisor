@@ -1,3 +1,4 @@
+import { VERSION } from '../src/core/version.mjs';
 import { auditHtml } from '../src/core/html-audit.mjs';
 import { generateConsultingPrompt, groupFindingsByRule } from '../src/core/consulting.mjs';
 import { normalizeLang, pickText, STANDARDS } from '../src/core/standards.mjs';
@@ -35,7 +36,7 @@ async function fetchSafePage(rawUrl, maxRedirects = 4) {
       method: 'GET',
       redirect: 'manual',
       headers: {
-        'user-agent': 'a11y-advisor-web/0.2.0 (+https://github.com/shaul1991/a11y-advisor)',
+        'user-agent': `a11y-advisor-web/${VERSION} (+https://github.com/shaul1991/a11y-advisor)`,
         accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'
       }
     });
@@ -92,7 +93,7 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
     name: 'a11y-advisor',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Cross-platform',
-    softwareVersion: '0.3.0',
+    softwareVersion: VERSION,
     url: canonicalUrl,
     image: ogImage,
     description: pageDesc,
@@ -166,7 +167,7 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
 <body>
   <a class="skip" href="#main-content">Skip to main content</a>
   <header>
-    <div class="brand">a11y-advisor <span class="ver">v0.3.0</span></div>
+    <div class="brand">a11y-advisor <span class="ver">v${VERSION}</span></div>
     <div class="nav-actions">
       <label class="sr-only" for="langSelect">Language</label>
       <select id="langSelect" aria-label="Language">
@@ -191,7 +192,7 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
         <span class="pill">JIS X 8341-3</span>
       </div>
       <h1 id="heroTitle">Zero-Key Web Accessibility Audit &amp; AI Consulting</h1>
-      <p id="heroSub" class="lead">Enter any public URL to audit 26 WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS rules and generate a copy-ready AI consulting prompt for Claude, Codex, or Cursor.</p>
+      <p id="heroSub" class="lead">Enter a public URL to run static accessibility checks with WCAG, KWCAG, EAA, ADA and JIS references and generate a copy-ready AI consulting prompt for Claude, Codex, or Cursor.</p>
 
       <form id="auditForm" class="audit-form">
         <label class="sr-only" for="urlInput">Public website URL to audit</label>

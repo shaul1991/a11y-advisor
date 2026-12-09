@@ -8,10 +8,10 @@
 
 ## Why `a11y-advisor`?
 
-Automated scanners (`axe-core`, Lighthouse) catch ~30–40% of accessibility issues and output raw JSON/selectors. **`a11y-advisor`** bridges deterministic auditing with **zero-key AI consulting**:
+Use this public beta to find accessibility issues during development. The score summarizes the automated checks run on the submitted content. A reviewer determines conformance after keyboard, screen reader and other manual checks.
 
 - **5 Compliance Standards Mapped:** Every violation maps to **WCAG 2.2 (AA)**, **KWCAG 2.2 (Korea)**, **EAA / EN 301 549 (EU)**, **US ADA litigation risk**, and **JIS X 8341-3 (Japan)**.
-- **Zero API Keys Required:** Runs 100% locally with zero runtime dependencies. Generates structured **AI consulting prompts** (with Before/After remediation guidance, owner-role breakdown, and the remaining ~60% manual verification checklist) ready to paste into **Claude Code, Codex, Cursor, or ChatGPT**.
+- **Zero API Keys Required:** Runs 100% locally with zero runtime dependencies. Generates structured **AI consulting prompts** (with Before/After remediation guidance, owner-role breakdown, and a manual verification checklist) ready to paste into **Claude Code, Codex, Cursor, or ChatGPT**.
 - **Live DOM Chrome Extension (MV3):** Measures real **computed color contrast (4.5:1 / 3:1)**, **WCAG 2.2 SC 2.5.8 touch target size (24×24px)**, and **highlights violating elements** directly on the page.
 - **Built-in Local MCP Server:** Plug `a11y-advisor mcp` into Claude Code, Codex, or Cursor so your coding agent can audit URLs/HTML and patch accessibility bugs directly in your workspace.
 
@@ -35,6 +35,18 @@ npx a11y-advisor check https://example.com --html a11y-report.html
 npx a11y-advisor check ./dist/index.html --min-score 80 --fail-on critical
 ```
 
+The CI gate applies to single-page and crawl audits. With `--crawl`, the minimum score uses the site average and the severity threshold applies to every audited page. Exit code `1` indicates a failed threshold, a failed page or zero pages audited. Invalid gate options exit with `2`. Crawl JSON includes the available results and errors.
+
+To check rendered pages, install the CLI and optional browser dependency in the same project:
+
+```bash
+npm install --save-dev a11y-advisor playwright
+npx playwright install chromium
+npx a11y-advisor check https://example.com --browser --json
+```
+
+Use `--vpat <file.md>` or `--kwcag-report <file.html>` to collect review evidence. Each row identifies recorded checks, findings and missing evidence; a reviewer assigns the conformance level.
+
 ### 2. Local Stdio MCP Server
 
 Add to Claude Desktop / Claude Code / Cursor / Codex MCP config:
@@ -53,6 +65,9 @@ Add to Claude Desktop / Claude Code / Cursor / Codex MCP config:
 Available MCP tools:
 - `audit_url`: Fetch a public URL (with SSRF protection) and return structured findings + AI consulting prompt.
 - `audit_html`: Audit raw HTML or component markup locally without network access.
+- `crawl_site`: Audit multiple same-origin pages.
+- `generate_vpat`: Generate a worksheet for manual conformance review.
+- `compare_audits`: Compare two audit results.
 - `get_standard_mapping`: Query rule mappings across `wcag`, `kwcag`, `eaa`, `ada`, and `jis`.
 
 ### 3. Chrome Extension (MV3)

@@ -1,6 +1,7 @@
 import { fetchPublicHtml } from './fetch-safe.mjs';
 import { auditHtml } from './html-audit.mjs';
 import { RULES } from './standards.mjs';
+import { VERSION } from './version.mjs';
 
 const SKIP_EXT_RE = /\.(png|jpe?g|gif|webp|svg|ico|pdf|zip|gz|tar|mp4|webm|mp3|woff2?|ttf|css|js|json|xml)$/i;
 
@@ -42,9 +43,11 @@ export async function crawlSite(startUrl, { maxPages = 10, fetchFn = fetchPublic
       const fetched = await fetchFn(nextUrl);
       const finalUrl = fetched.finalUrl || nextUrl;
       visited.add(finalUrl);
+      if (fetched.status < 200 || fetched.status >= 300) throw new Error(`HTTP ${fetched.status}`);
       if (fetched.contentType && !/text\/html|application\/xhtml/i.test(fetched.contentType)) {
         continue;
       }
+      if (fetched.truncated) throw new Error('HTML exceeded the audit size limit');
       const audit = auditHtml(fetched.html, { url: finalUrl, mode: 'static-crawl' });
       pages.push({
         url: finalUrl,
@@ -93,7 +96,7 @@ export async function crawlSite(startUrl, { maxPages = 10, fetchFn = fetchPublic
 
   return {
     tool: 'a11y-advisor',
-    version: '0.2.0',
+    version: VERSION,
     mode: 'site-crawl',
     startUrl,
     auditedAt: new Date().toISOString(),

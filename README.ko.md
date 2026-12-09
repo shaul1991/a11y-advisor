@@ -8,10 +8,10 @@
 
 ## 왜 `a11y-advisor`인가요?
 
-기존 자동 검사 도구는 위반 셀렉터 목록만 출력하고 끝납니다. **`a11y-advisor`**는 결정론적 접근성 검사에 **무키(Zero-Key) AI 컨설팅 워크플로**를 결합했습니다.
+개발 중 접근성 문제를 찾는 공개 베타입니다. 점수는 제출한 화면에서 실행한 자동 검사 결과를 요약합니다. 기준 충족 여부는 키보드·스크린리더 등 수동 점검을 마친 검토자가 판단합니다.
 
 - **글로벌·로컬 5대 규제 자동 매핑:** 모든 위반 항목을 **WCAG 2.2 (AA)**, **한국 KWCAG 2.2**, **유럽 EAA (EN 301 549)**, **미국 ADA 소송 리스크**, **일본 JIS X 8341-3**에 매핑합니다.
-- **외부 API 키 불필요 (100% 로컬 실행):** 런타임 외부 의존성 0개. 개발자·디자이너·콘텐츠 역할별 액션과 **자동 검사가 잡지 못하는 나머지 ~60% 수동 검토 체크리스트**까지 포함한 **AI 컨설팅 프롬프트**를 즉시 생성해 Claude Code · Codex · Cursor · ChatGPT에 바로 붙여넣을 수 있습니다.
+- **외부 API 키 불필요 (100% 로컬 실행):** 런타임 외부 의존성 0개. 개발자·디자이너·콘텐츠 역할별 액션과 **수동 검토 체크리스트**까지 포함한 **AI 컨설팅 프롬프트**를 즉시 생성해 Claude Code · Codex · Cursor · ChatGPT에 바로 붙여넣을 수 있습니다.
 - **실시간 DOM Chrome Extension (MV3):** 실제 렌더링된 화면에서 **명도 대비(4.5:1 / 3:1)**, **WCAG 2.2 터치 타깃 크기(24×24px)**를 실측하고, 페이지 위 위반 요소를 빨간 테두리로 하이라이트합니다.
 - **로컬 MCP 서버 내장:** Claude Code · Codex · Cursor에 `a11y-advisor mcp`를 연결하면 코딩 에이전트가 직접 접근성을 검사하고 로컬 코드를 패치할 수 있습니다.
 
@@ -35,6 +35,18 @@ npx a11y-advisor check https://example.com --lang ko --html a11y-report.html
 npx a11y-advisor check ./dist/index.html --min-score 80 --fail-on critical
 ```
 
+크롤 모드에서도 CI 기준을 적용합니다. 최소 점수는 검사한 페이지의 평균으로 계산하고 심각도는 각 페이지에서 확인합니다. 기준 미달, 페이지 검사 실패, 검사한 페이지가 0개인 크롤은 종료 코드 `1`을 반환합니다. 잘못된 기준 옵션은 `2`를 반환합니다. 크롤 JSON에서 수집한 결과와 실패 사유를 함께 확인할 수 있습니다.
+
+렌더링된 페이지를 검사하려면 같은 프로젝트에 CLI와 Playwright를 설치합니다.
+
+```bash
+npm install --save-dev a11y-advisor playwright
+npx playwright install chromium
+npx a11y-advisor check https://example.com --browser --json
+```
+
+`--vpat <파일.md>`와 `--kwcag-report <파일.html>`는 수동 검토용 자료를 생성합니다. 실행 근거와 발견 사항을 확인한 뒤 검토자가 적합성 판정을 작성합니다.
+
 ### 2. 로컬 MCP 서버 연결
 
 ```json
@@ -51,6 +63,9 @@ npx a11y-advisor check ./dist/index.html --min-score 80 --fail-on critical
 제공 MCP 도구:
 - `audit_url`: 공개 URL(SSRF 차단 포함) 접근성 감사 + 규제 매핑 + AI 컨설팅 프롬프트
 - `audit_html`: 네트워크 없이 HTML/컴포넌트 마크업 스니펫 즉시 감사
+- `crawl_site`: 같은 출처의 여러 페이지 검사
+- `generate_vpat`: 수동 적합성 검토용 초안 생성
+- `compare_audits`: 두 검사 결과 비교
 - `get_standard_mapping`: `wcag` · `kwcag` · `eaa` · `ada` · `jis` 기준별 규칙 매핑 조회
 
 ### 3. Chrome Extension (MV3)

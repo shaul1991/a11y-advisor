@@ -16,4 +16,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node-version }}
+      - if: matrix.node-version == 24
+        run: npm ci && npx --no-install playwright install --with-deps chromium
       - run: npm test
+      - if: matrix.node-version == 24
+        run: npm run test:package

@@ -173,7 +173,7 @@ export const RULES = {
     id: 'meta-refresh-redirect',
     severity: 'serious',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '2.2.1 (A) / 2.2.4 (AAA)', kwcag: '2.2.1 응답시간 조절', eaa: 'EN 301 549 §9.2.2.1', ada: 'Unexpected timed refresh/redirect', jis: '2.2.1 (A)' },
     title: {
@@ -289,7 +289,7 @@ export const RULES = {
     id: 'form-error-describedby',
     severity: 'moderate',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '3.3.1 (A) / 4.1.2 (A)', kwcag: '3.3.1 오류 정정', eaa: 'EN 301 549 §9.3.3.1', ada: 'Unlinked form error state', jis: '3.3.1 (A)' },
     title: {
@@ -376,7 +376,7 @@ export const RULES = {
     id: 'link-ambiguous',
     severity: 'minor',
     role: 'content',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'low',
     standards: { wcag: '2.4.4 (A)', kwcag: '2.4.3 적절한 링크 텍스트', eaa: 'EN 301 549 §9.2.4.4', ada: 'Unclear link destination', jis: '2.4.4 (A)' },
     title: {
@@ -434,7 +434,7 @@ export const RULES = {
     id: 'skip-link',
     severity: 'moderate',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '2.4.1 (A)', kwcag: '2.4.1 반복영역 건너뛰기', eaa: 'EN 301 549 §9.2.4.1', ada: 'Keyboard bypass mechanism missing', jis: '2.4.1 (A)' },
     title: {
@@ -492,7 +492,7 @@ export const RULES = {
     id: 'heading-order',
     severity: 'moderate',
     role: 'content',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'low',
     standards: { wcag: '1.3.1 (A)', kwcag: '1.3.2 콘텐츠의 선형구조', eaa: 'EN 301 549 §9.1.3.1', ada: 'Heading hierarchy skipped', jis: '1.3.1 (A)' },
     title: {
@@ -550,7 +550,7 @@ export const RULES = {
     id: 'aria-hidden-focus',
     severity: 'serious',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'high',
     standards: { wcag: '4.1.2 (A) / 1.3.1 (A)', kwcag: '4.2.1 웹 애플리케이션 접근성 준수', eaa: 'EN 301 549 §9.4.1.2', ada: 'Focusable element hidden from AT', jis: '4.1.2 (A)' },
     title: {
@@ -579,7 +579,7 @@ export const RULES = {
     id: 'aria-valid-role',
     severity: 'serious',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '4.1.2 (A)', kwcag: '4.2.1 웹 애플리케이션 접근성 준수', eaa: 'EN 301 549 §9.4.1.2', ada: 'Invalid ARIA role breaks AT semantics', jis: '4.1.2 (A)' },
     title: {
@@ -608,7 +608,7 @@ export const RULES = {
     id: 'dialog-accessible',
     severity: 'serious',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'high',
     standards: { wcag: '4.1.2 (A) / 2.4.3 (A)', kwcag: '2.1.2 초점 이동과 표시', eaa: 'EN 301 549 §9.4.1.2', ada: 'Inaccessible modal dialog', jis: '4.1.2 (A)' },
     title: {
@@ -637,7 +637,7 @@ export const RULES = {
     id: 'duplicate-id',
     severity: 'moderate',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '4.1.2 (A) / 1.3.1 (A)', kwcag: '4.1.1 마크업 오류 방지', eaa: 'EN 301 549 §9.4.1.2', ada: 'Broken ARIA/label references', jis: '4.1.2 (A)' },
     title: {
@@ -666,7 +666,7 @@ export const RULES = {
     id: 'iframe-title',
     severity: 'serious',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '4.1.2 (A) / 2.4.1 (A)', kwcag: '2.4.2 제목 제공 (프레임 제목)', eaa: 'EN 301 549 §9.4.1.2', ada: 'Unlabeled embedded frame', jis: '4.1.2 (A)' },
     title: {
@@ -695,7 +695,7 @@ export const RULES = {
     id: 'table-headers',
     severity: 'moderate',
     role: 'developer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '1.3.1 (A)', kwcag: '1.3.1 표의 구성', eaa: 'EN 301 549 §9.1.3.1', ada: 'Data table missing header cells', jis: '1.3.1 (A)' },
     title: {
@@ -724,7 +724,7 @@ export const RULES = {
     id: 'media-autoplay',
     severity: 'serious',
     role: 'designer',
-    mode: 'both',
+    mode: 'static',
     legalRisk: 'medium',
     standards: { wcag: '1.4.2 (A)', kwcag: '1.4.2 자동 재생 금지', eaa: 'EN 301 549 §9.1.4.2', ada: 'Uncontrolled audio interferes with AT', jis: '1.4.2 (A)' },
     title: {
@@ -811,7 +811,7 @@ export const RULES = {
     id: 'focus-outline-removed',
     severity: 'serious',
     role: 'designer',
-    mode: 'browser',
+    mode: 'manual',
     legalRisk: 'high',
     standards: { wcag: '2.4.7 (AA)', kwcag: '2.1.2 초점 이동과 표시', eaa: 'EN 301 549 §9.2.4.7', ada: 'Invisible keyboard focus indicator', jis: '2.4.7 (AA)' },
     title: {

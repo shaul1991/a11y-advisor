@@ -238,15 +238,15 @@ test('v0.3.0 generates VPAT 2.5 Markdown, KWCAG 2.2 HTML, UTF-8 BOM CSV, white-l
 
   const vpat = generateVpatMarkdown(prev, { productName: 'DemoApp', vendor: 'Acme' });
   assert.match(vpat, /ITI VPAT® Version 2\.5/);
-  assert.match(vpat, /## Terms \(Official ITI VPAT® 2\.5 Definitions\)/);
+  assert.match(vpat, /Pending manual evaluation/);
   assert.match(vpat, /Table 1: Success Criteria, Level A/);
-  assert.match(vpat, /Does Not Support/);
+  assert.match(vpat, /Automated findings: img-alt \(1\)/);
   // ITI VPAT 2.5 strictly restricts "Not Evaluated" to Level AAA — never in Level A/AA table cells
   assert.doesNotMatch(vpat, /\|\s*\*\*Not Evaluated\*\*\s*\|/);
 
   const kwcag = generateKwcagChecklistHtml(prev, { productName: '데모앱', brandName: 'MyAgency' });
   assert.match(kwcag, /MyAgency · KWCAG 2\.2 \(33개 공식 검사항목\) 사전 진단표/);
-  assert.match(kwcag, /미준수 검출/);
+  assert.match(kwcag, /자동 발견 사항 있음/);
   assert.match(kwcag, /4\.2\.1 웹 애플리케이션 접근성 준수/);
   assert.match(kwcag, /2\.4\.3 적절한 링크 텍스트/);
   assert.doesNotMatch(kwcag, /4\.1\.2 이름, 역할, 값/);

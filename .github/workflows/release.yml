@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
+      - if: matrix.node == 24
+        run: npm ci && npx --no-install playwright install --with-deps chromium
       - run: npm test
 
   publish:
@@ -51,6 +53,12 @@ jobs:
             echo "Tag v$TAG_VERSION does not match package.json version $PKG_VERSION" >&2
             exit 1
           fi
+      - name: Pack and test the archive to publish
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps chromium
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm run test:package -- "$RUNNER_TEMP/a11y-advisor-$(node -p 'require("./package.json").version').tgz"
       - name: Publish to npm (OIDC Trusted Publishing + Provenance)
         if: github.event_name == 'push' || inputs.publish_npm
         run: |
@@ -58,7 +66,7 @@ jobs:
           if npm view "a11y-advisor@$PKG_VERSION" version >/dev/null 2>&1; then
             echo "a11y-advisor@$PKG_VERSION is already published on npm; skipping publish."
           else
-            npm publish --provenance --access public
+            npm publish "$RUNNER_TEMP/a11y-advisor-$PKG_VERSION.tgz" --provenance --access public
           fi
       - name: Create or update GitHub Release and upload Chrome Extension zip
         if: startsWith(github.ref, 'refs/tags/v')
@@ -92,9 +100,9 @@ jobs:
       - name: Wait for npm package availability
         run: |
           PKG_VERSION="$(node -p 'require("./package.json").version')"
-          for i in $(seq 1 20); do
+          for attempt in {1..20}; do
             if npm view "a11y-advisor@$PKG_VERSION" version >/dev/null 2>&1; then
-              echo "Found a11y-advisor@$PKG_VERSION on npm"
+              echo "Found a11y-advisor@$PKG_VERSION on npm (attempt $attempt)"
               exit 0
             fi
             sleep 6

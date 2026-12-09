@@ -26,25 +26,37 @@ runs:
   using: 'composite'
   steps:
     - name: Run a11y-advisor audit
+      id: audit
       shell: bash
+      env:
+        AUDIT_TARGET: ${{ inputs.target }}
+        AUDIT_LANG: ${{ inputs.lang }}
+        AUDIT_STANDARD: ${{ inputs.standard }}
+        AUDIT_MIN_SCORE: ${{ inputs.min-score }}
+        AUDIT_FAIL_ON: ${{ inputs.fail-on }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
-        ARGS=("check" "${{ inputs.target }}" "--lang" "${{ inputs.lang }}" "--standard" "${{ inputs.standard }}" "--pr-comment" "a11y-pr-comment.md")
-        if [ -n "${{ inputs.min-score }}" ]; then ARGS+=("--min-score" "${{ inputs.min-score }}"); fi
-        if [ -n "${{ inputs.fail-on }}" ]; then ARGS+=("--fail-on" "${{ inputs.fail-on }}"); fi
-        set +e
-        node "${{ github.action_path }}/bin/a11y-advisor.mjs" "${ARGS[@]}"
-        CODE=$?
-        set -e
-        echo "EXIT_CODE=$CODE" >> "$GITHUB_ENV"
+        report=$(mktemp "$RUNNER_TEMP/a11y-pr-comment.XXXXXXXX")
+        args=(check --lang "$AUDIT_LANG" --standard "$AUDIT_STANDARD" --pr-comment "$report")
+        if [[ -n "$AUDIT_MIN_SCORE" ]]; then args+=(--min-score "$AUDIT_MIN_SCORE"); fi
+        if [[ -n "$AUDIT_FAIL_ON" ]]; then args+=(--fail-on "$AUDIT_FAIL_ON"); fi
+        code=0
+        node "$ACTION_PATH/bin/a11y-advisor.mjs" "${args[@]}" -- "$AUDIT_TARGET" || code=$?
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
     - name: Post Pull Request comment
       if: inputs.post-pr-comment == 'true' && github.event_name == 'pull_request'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPORT: ${{ steps.audit.outputs.report }}
       run: |
-        if [ -f a11y-pr-comment.md ]; then
-          gh pr comment "${{ github.event.pull_request.number }}" --body-file a11y-pr-comment.md || true
+        if [[ -s "$REPORT" ]]; then
+          gh pr comment "$PR_NUMBER" --body-file "$REPORT" || echo "::warning::Could not post accessibility report"
         fi
     - name: Enforce CI Gate exit code
       shell: bash
-      run: exit "${EXIT_CODE:-0}"
+      env:
+        AUDIT_EXIT_CODE: ${{ steps.audit.outputs.code }}
+      run: exit "${AUDIT_EXIT_CODE:?Missing audit exit code}"

@@ -11,8 +11,9 @@ import { compareAudits, formatPrComment } from '../src/core/compare.mjs';
 import { sendWebhookNotification } from '../src/core/webhook.mjs';
 import { listRulesByStandard, normalizeLang, pickText, STANDARDS } from '../src/core/standards.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
+import { VERSION } from '../src/core/version.mjs';
 
-const HELP = `a11y-advisor v0.3.0 — 100% Free MIT Web Accessibility Audit, Enterprise Reports & AI Consulting CLI + MCP
+const HELP = `a11y-advisor v${VERSION} — 100% Free MIT Web Accessibility Audit, Enterprise Reports & AI Consulting CLI + MCP
 
 Usage:
   a11y-advisor check <url-or-file> [options]
@@ -23,7 +24,7 @@ Usage:
 Options:
   --lang <en|ko|ja|zh|es>  Output language (default: en)
   --standard <id>          Compliance focus: wcag | kwcag | eaa | ada | jis (default: wcag)
-  --crawl                  Crawl same-origin pages from the start URL
+  --crawl                  Crawl same-origin pages (exit 1 for failed pages or zero pages audited)
   --max-pages <1-50>       Max pages for --crawl (default: 10)
   --browser                Use optional local Playwright for live DOM contrast & target-size checks
   --header "Key: Value"    Add custom HTTP header for authenticated pages (repeatable)
@@ -48,28 +49,72 @@ Options:
 
 const SEV_ORDER = { critical: 4, serious: 3, moderate: 2, minor: 1 };
 
+const SWITCHES = new Set(['help', 'json', 'prompt', 'crawl', 'browser', 'markdown']);
+const VALUE_OPTIONS = new Set([
+  'lang', 'standard', 'max-pages', 'header', 'cookie', 'storage-state', 'html', 'brand',
+  'product', 'vendor', 'vpat', 'kwcag-report', 'csv', 'pr-comment', 'baseline', 'webhook',
+  'min-score', 'fail-on'
+]);
+
 function parseArgs(argv) {
   const positional = [];
   const flags = { headers: {} };
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
-    if (token === '-h' || token === '--help') flags.help = true;
-    else if (token === '--json') flags.json = true;
-    else if (token === '--prompt') flags.prompt = true;
-    else if (token === '--crawl') flags.crawl = true;
-    else if (token === '--browser') flags.browser = true;
-    else if (token === '--markdown') flags.markdown = true;
-    else if (token === '--header' && i + 1 < argv.length) {
-      const raw = argv[++i];
-      const sep = raw.indexOf(':');
-      if (sep > 0) flags.headers[raw.slice(0, sep).trim()] = raw.slice(sep + 1).trim();
-    } else if (token.startsWith('--') && i + 1 < argv.length) {
-      flags[token.slice(2)] = argv[++i];
-    } else {
+    if (token === '--') {
+      positional.push(...argv.slice(i + 1));
+      break;
+    }
+    if (token === '-h') {
+      flags.help = true;
+      continue;
+    }
+    if (!token.startsWith('--')) {
       positional.push(token);
+      continue;
+    }
+    const key = token.slice(2);
+    if (SWITCHES.has(key)) {
+      flags[key] = true;
+      continue;
+    }
+    if (!VALUE_OPTIONS.has(key)) throw new Error(`Unknown option: ${token}`);
+    const value = argv[++i];
+    if (value === undefined || value.startsWith('--')) throw new Error(`${token} requires a value`);
+
+    if (key === 'min-score') {
+      const score = Number(value);
+      if (!value.trim() || !Number.isFinite(score) || score < 0 || score > 100) {
+        throw new Error('--min-score must be a number from 0 to 100');
+      }
+      flags[key] = score;
+    } else if (key === 'fail-on') {
+      const severity = value.toLowerCase();
+      if (!Object.hasOwn(SEV_ORDER, severity)) {
+        throw new Error('--fail-on must be critical, serious, moderate, or minor');
+      }
+      flags[key] = severity;
+    } else if (key === 'header') {
+      const sep = value.indexOf(':');
+      if (sep > 0) flags.headers[value.slice(0, sep).trim()] = value.slice(sep + 1).trim();
+    } else {
+      flags[key] = value;
     }
   }
   return { positional, flags };
+}
+
+function applyCiGates(score, findings, flags) {
+  const minScore = flags['min-score'];
+  if (minScore !== undefined && score < minScore) {
+    console.error(`CI Gate failed: score ${score} < min-score ${minScore}`);
+    process.exitCode = 1;
+  }
+  const severity = flags['fail-on'];
+  if (severity && findings.some(finding => SEV_ORDER[finding.severity] >= SEV_ORDER[severity])) {
+    console.error(`CI Gate failed: found violation with severity >= ${severity}`);
+    process.exitCode = 1;
+  }
 }
 
 function formatTerminalSummary(result, { lang = 'en', standard = 'wcag', comparison = null } = {}) {
@@ -157,21 +202,30 @@ async function runCheck(target, flags) {
       process.exitCode = 2;
       return;
     }
+    const authOrigin = new URL(target).origin;
+    const auth = { headers: flags.headers, cookie: flags.cookie };
     const crawlRes = await crawlSite(target, {
       maxPages: Number(flags['max-pages']) || 10,
-      fetchFn: (u) => fetchPublicHtml(u, { headers: flags.headers, cookie: flags.cookie || null })
+      fetchFn: (url) => fetchPublicHtml(url, new URL(url).origin === authOrigin ? auth : {})
     });
     if (flags.json) console.log(JSON.stringify(crawlRes, null, 2));
     else console.log(formatCrawlSummary(crawlRes));
-    if (flags['min-score'] !== undefined && crawlRes.summary.averageScore < Number(flags['min-score'])) {
-      console.error(`CI Gate failed: average score ${crawlRes.summary.averageScore} < min-score ${flags['min-score']}`);
+    const { pagesAudited, pagesFailed, averageScore } = crawlRes.summary;
+    if (!pagesAudited || pagesFailed) {
+      console.error(`Incomplete crawl: ${pagesAudited} page(s) audited, ${pagesFailed} failed.`);
       process.exitCode = 1;
     }
+    applyCiGates(averageScore, crawlRes.commonIssues, flags);
     return;
   }
 
   let result;
   if (flags.browser) {
+    if (flags.cookie !== undefined) {
+      console.error('Error: use --storage-state for cookies with --browser.');
+      process.exitCode = 2;
+      return;
+    }
     if (!/^https?:\/\//i.test(target)) {
       console.error('Error: --browser requires an http(s) URL.');
       process.exitCode = 2;
@@ -243,27 +297,19 @@ async function runCheck(target, flags) {
     console.log(formatTerminalSummary(result, { lang, standard, comparison }));
   }
 
-  if (flags['min-score'] !== undefined) {
-    const minScore = Number(flags['min-score']);
-    if (!Number.isNaN(minScore) && result.summary.score < minScore) {
-      console.error(`CI Gate failed: score ${result.summary.score} < min-score ${minScore}`);
-      process.exitCode = 1;
-    }
-  }
-  if (flags['fail-on']) {
-    const threshold = SEV_ORDER[flags['fail-on'].toLowerCase()];
-    if (threshold) {
-      const triggered = result.findings.some((f) => (SEV_ORDER[f.severity] || 0) >= threshold);
-      if (triggered) {
-        console.error(`CI Gate failed: found violation with severity >= ${flags['fail-on']}`);
-        process.exitCode = 1;
-      }
-    }
-  }
+  applyCiGates(result.summary.score, result.findings, flags);
 }
 
 async function main() {
-  const { positional, flags } = parseArgs(process.argv.slice(2));
+  let args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    console.error(`Error: ${err.message}`);
+    process.exitCode = 2;
+    return;
+  }
+  const { positional, flags } = args;
   const cmd = positional[0];
 
   if (flags.help || !cmd) {

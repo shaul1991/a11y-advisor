@@ -1,3 +1,4 @@
+import { VERSION } from '../core/version.mjs';
 import { fetchPublicHtml } from '../core/fetch-safe.mjs';
 import { auditHtml } from '../core/html-audit.mjs';
 import { crawlSite } from '../core/crawl.mjs';
@@ -8,7 +9,7 @@ import { listRulesByStandard, normalizeLang, STANDARDS, SUPPORTED_LANGS } from '
 
 const SERVER_INFO = {
   name: 'a11y-advisor',
-  version: '0.3.0'
+  version: VERSION
 };
 
 const TOOLS = [

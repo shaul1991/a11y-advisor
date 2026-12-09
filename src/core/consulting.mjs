@@ -80,11 +80,11 @@ const COPY = {
     es: '- No se detectaron violaciones automáticas. Centra la revisión en la lista manual inferior.'
   },
   manualTitle: {
-    en: '## Required Manual Accessibility Checks (~60% Beyond Automation)',
-    ko: '## 자동화가 잡지 못하는 필수 수동 검토 체크리스트 (~60% 영역)',
-    ja: '## 自動検査では検出できない必須手動チェックリスト（約60%領域）',
-    zh: '## 自动化工具无法覆盖的必备手工检查清单（约 60%）',
-    es: '## Lista obligatoria de verificación manual (~60% fuera de la automatización)'
+    en: '## Required Manual Accessibility Checks',
+    ko: '## 자동화가 잡지 못하는 필수 수동 검토 체크리스트',
+    ja: '## 自動検査では検出できない必須手動チェックリスト',
+    zh: '## 自动化工具无法覆盖的必备手工检查清单',
+    es: '## Lista obligatoria de verificación manual'
   },
   copyBtn: {
     en: 'Copy AI Consulting Prompt',

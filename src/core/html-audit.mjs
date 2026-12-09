@@ -1,3 +1,4 @@
+import { VERSION } from './version.mjs';
 import { RULES, SEVERITY_WEIGHT } from './standards.mjs';
 
 const AMBIGUOUS_LINK_TEXTS = new Set([
@@ -76,8 +77,113 @@ function snippetOf(raw, maxLen = 140) {
   return compact.length > maxLen ? `${compact.slice(0, maxLen - 1)}…` : compact;
 }
 
-function hasAriaName(attrs) {
-  return Boolean((attrs['aria-label'] && attrs['aria-label'].trim()) || (attrs['aria-labelledby'] && attrs['aria-labelledby'].trim()));
+const DOCUMENT_RULE_IDS = new Set(['html-has-lang', 'document-title', 'landmark-main', 'skip-link', 'heading-h1']);
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const LABELABLE_TAGS = new Set(['button', 'input', 'meter', 'output', 'progress', 'select', 'textarea']);
+
+function isLabelable(node) {
+  return LABELABLE_TAGS.has(node.tag) && !(node.tag === 'input' && node.attrs.type?.toLowerCase() === 'hidden');
+}
+
+// Resolve ID references and native labels by element identity in the submitted markup.
+function indexMarkup(html) {
+  const tokens = /<(\/?)([a-z][\w:-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+  const stack = [];
+  const byTag = new Map();
+  const byId = new Map();
+  const idCounts = new Map();
+  let offset = 0;
+  for (const token of html.matchAll(tokens)) {
+    const parent = stack.at(-1);
+    if (parent && token.index > offset) parent.children.push(html.slice(offset, token.index));
+    offset = token.index + token[0].length;
+    const tag = token[2].toLowerCase();
+    if (token[1]) {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].tag === tag) {
+          stack[i].end = offset;
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    const attrs = parseAttrs(token[3]);
+    const node = { tag, attrs, children: [], start: token.index, end: offset, startTag: token[0] };
+    if (parent) parent.children.push(node);
+    if (!byTag.has(tag)) byTag.set(tag, []);
+    byTag.get(tag).push(node);
+    if (attrs.id) {
+      idCounts.set(attrs.id, (idCounts.get(attrs.id) || 0) + 1);
+      if (!byId.has(attrs.id)) byId.set(attrs.id, node);
+    }
+    if (!VOID_TAGS.has(tag)) stack.push(node);
+  }
+  if (stack.length && offset < html.length) stack.at(-1).children.push(html.slice(offset));
+  return { byTag, byId, idCounts };
+}
+
+function* descendants(node) {
+  const pending = [...node.children].reverse();
+  while (pending.length) {
+    const child = pending.pop();
+    yield child;
+    if (typeof child !== 'string') {
+      for (let i = child.children.length - 1; i >= 0; i--) pending.push(child.children[i]);
+    }
+  }
+}
+
+function contentName(node, { skipControls = false, includeHidden = false } = {}) {
+  const words = [];
+  const pending = [...node.children].reverse();
+  while (pending.length) {
+    const child = pending.pop();
+    if (typeof child === 'string') {
+      words.push(decodeText(child));
+      continue;
+    }
+    if (!includeHidden && (Object.hasOwn(child.attrs, 'hidden') || child.attrs['aria-hidden'] === 'true')) continue;
+    if (skipControls && isLabelable(child)) continue;
+    const own = child.attrs['aria-label']?.trim() || child.attrs.alt?.trim();
+    if (own) {
+      words.push(own);
+    } else {
+      for (let i = child.children.length - 1; i >= 0; i--) pending.push(child.children[i]);
+    }
+  }
+  return words.filter(Boolean).join(' ').trim();
+}
+
+function ariaName(attrs, byId) {
+  const refs = (attrs['aria-labelledby'] || '').trim().split(/\s+/).map(id => byId.get(id)).filter(Boolean);
+  if (refs.length) {
+    return refs.map(node => {
+      const includeHidden = Object.hasOwn(node.attrs, 'hidden') || node.attrs['aria-hidden'] === 'true';
+      return node.attrs['aria-label']?.trim() || node.attrs.alt?.trim() || contentName(node, { includeHidden }) || node.attrs.title?.trim() || '';
+    }).join(' ').trim();
+  }
+  return attrs['aria-label']?.trim() || undefined;
+}
+
+function indexControlLabels(byTag, byId) {
+  const labels = new Map();
+  for (const label of byTag.get('label') || []) {
+    const explicit = Object.hasOwn(label.attrs, 'for');
+    let control = explicit ? byId.get(label.attrs.for) : undefined;
+    if (!explicit) {
+      for (const child of descendants(label)) {
+        if (typeof child !== 'string' && isLabelable(child)) {
+          control = child;
+          break;
+        }
+      }
+    }
+    if (!control || !isLabelable(control)) continue;
+    const text = ariaName(label.attrs, byId) ?? contentName(label, { skipControls: true });
+    if (text) labels.set(control, text);
+  }
+  return labels;
 }
 
 function addFinding(findings, ruleId, details = {}) {
@@ -134,6 +240,8 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
   const html = typeof rawHtml === 'string' ? rawHtml : '';
   const cleaned = stripCommentsAndScripts(html);
   const findings = [];
+  const { byTag, byId, idCounts } = indexMarkup(cleaned);
+  const controlLabels = indexControlLabels(byTag, byId);
   const isFullDocument = /<html\b|<head\b|<body\b/i.test(cleaned);
 
   // 1. html-has-lang (only when full document)
@@ -202,7 +310,7 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
     const role = (attrs.role || '').toLowerCase();
     const ariaHidden = (attrs['aria-hidden'] || '').toLowerCase() === 'true';
     if (role === 'presentation' || role === 'none' || ariaHidden) continue;
-    if (!Object.prototype.hasOwnProperty.call(attrs, 'alt') && !hasAriaName(attrs)) {
+    if (!Object.prototype.hasOwnProperty.call(attrs, 'alt') && !ariaName(attrs, byId)) {
       addFinding(findings, 'img-alt', {
         selector: attrs.id ? `img#${attrs.id}` : 'img',
         snippet: snippetOf(imgMatch[0]),
@@ -220,96 +328,69 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
     }
   }
 
-  // Collect <label for="..."> IDs and wrapped labels
-  const labelForIds = new Set();
-  const labelRe = /<label\b([^>]*)>([\s\S]*?)<\/label>/gi;
-  let labelMatch;
-  const wrappedControlSnippets = new Set();
-  while ((labelMatch = labelRe.exec(cleaned))) {
-    const attrs = parseAttrs(labelMatch[1]);
-    if (attrs.for) labelForIds.add(attrs.for);
-    const inner = labelMatch[2];
-    const ctrlRe = /<(input|select|textarea)\b[^>]*>/gi;
-    let cm;
-    while ((cm = ctrlRe.exec(inner))) {
-      wrappedControlSnippets.add(cm[0]);
-    }
-  }
-
   // 6. form-label
-  const formCtrlRe = /<(input|select|textarea)\b([^>]*)>/gi;
-  let fcMatch;
-  while ((fcMatch = formCtrlRe.exec(cleaned))) {
-    const tag = fcMatch[1].toLowerCase();
-    const attrs = parseAttrs(fcMatch[2]);
-    const type = (attrs.type || 'text').toLowerCase();
-    if (tag === 'input' && ['hidden', 'submit', 'reset', 'button', 'image'].includes(type)) continue;
-    if ((attrs['aria-hidden'] || '').toLowerCase() === 'true') continue;
-    const labeledByFor = attrs.id && labelForIds.has(attrs.id);
-    const wrapped = wrappedControlSnippets.has(fcMatch[0]);
-    const hasTitle = Boolean(attrs.title && attrs.title.trim());
-    if (!labeledByFor && !wrapped && !hasAriaName(attrs) && !hasTitle) {
-      addFinding(findings, 'form-label', {
-        selector: attrs.id ? `${tag}#${attrs.id}` : attrs.name ? `${tag}[name="${attrs.name}"]` : tag,
-        snippet: snippetOf(fcMatch[0]),
-        detail: `${tag}${tag === 'input' ? `[type="${type}"]` : ''} has no label`
-      });
-    }
-    if ((attrs['aria-invalid'] || '').toLowerCase() === 'true' && !attrs['aria-describedby']?.trim() && !attrs['aria-errormessage']?.trim()) {
-      addFinding(findings, 'form-error-describedby', {
-        selector: attrs.id ? `${tag}#${attrs.id}` : tag,
-        snippet: snippetOf(fcMatch[0]),
-        detail: 'aria-invalid="true" without aria-describedby or aria-errormessage'
-      });
+  for (const tag of ['input', 'select', 'textarea']) {
+    for (const control of byTag.get(tag) || []) {
+      const attrs = control.attrs;
+      const type = (attrs.type || 'text').toLowerCase();
+      if (tag === 'input' && ['hidden', 'submit', 'reset', 'button', 'image'].includes(type)) continue;
+      if ((attrs['aria-hidden'] || '').toLowerCase() === 'true') continue;
+      const name = ariaName(attrs, byId) ?? (controlLabels.get(control) || attrs.title?.trim());
+      if (!name) {
+        addFinding(findings, 'form-label', {
+          selector: attrs.id ? `${tag}#${attrs.id}` : attrs.name ? `${tag}[name="${attrs.name}"]` : tag,
+          snippet: snippetOf(control.startTag),
+          detail: `${tag}${tag === 'input' ? `[type="${type}"]` : ''} has no label`
+        });
+      }
+      if ((attrs['aria-invalid'] || '').toLowerCase() === 'true' && !attrs['aria-describedby']?.trim() && !attrs['aria-errormessage']?.trim()) {
+        addFinding(findings, 'form-error-describedby', {
+          selector: attrs.id ? `${tag}#${attrs.id}` : tag,
+          snippet: snippetOf(control.startTag),
+          detail: 'aria-invalid="true" without aria-describedby or aria-errormessage'
+        });
+      }
     }
   }
 
   // 7. button-name
-  const btnRe = /<button\b([^>]*)>([\s\S]*?)<\/button>/gi;
-  let btnMatch;
-  while ((btnMatch = btnRe.exec(cleaned))) {
-    const attrs = parseAttrs(btnMatch[1]);
-    if ((attrs['aria-hidden'] || '').toLowerCase() === 'true') continue;
-    const text = decodeText(btnMatch[2]);
-    const imgAltMatch = btnMatch[2].match(/<img\b[^>]*alt\s*=\s*["']([^"']+)["']/i);
-    const svgTitleMatch = btnMatch[2].match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
-    const hasName = Boolean(text || hasAriaName(attrs) || attrs.title?.trim() || imgAltMatch?.[1]?.trim() || svgTitleMatch?.[1]?.trim());
-    if (!hasName) {
+  for (const button of byTag.get('button') || []) {
+    const attrs = button.attrs;
+    if (attrs['aria-hidden']?.toLowerCase() === 'true') continue;
+    const name = ariaName(attrs, byId) ?? (controlLabels.get(button) || contentName(button) || attrs.title?.trim());
+    if (!name) {
       addFinding(findings, 'button-name', {
         selector: attrs.id ? `button#${attrs.id}` : 'button',
-        snippet: snippetOf(btnMatch[0]),
+        snippet: snippetOf(cleaned.slice(button.start, button.end)),
         detail: 'Empty button with no accessible name'
       });
     }
   }
 
   // 8 & 9. link-name & link-ambiguous
-  const linkRe = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
-  let linkMatch;
   let hasSkipLink = false;
   let linkIndex = 0;
-  while ((linkMatch = linkRe.exec(cleaned))) {
-    const attrs = parseAttrs(linkMatch[1]);
+  for (const link of byTag.get('a') || []) {
+    const attrs = link.attrs;
     if (!Object.prototype.hasOwnProperty.call(attrs, 'href')) continue;
     linkIndex += 1;
-    const text = decodeText(linkMatch[2]);
+    const text = contentName(link);
     const href = (attrs.href || '').trim();
     if (linkIndex <= 3 && href.startsWith('#') && href.length > 1 && /skip|main|content|본문|바로가기/i.test(`${text} ${attrs['aria-label'] || ''} ${href}`)) {
       hasSkipLink = true;
     }
     if ((attrs['aria-hidden'] || '').toLowerCase() === 'true') continue;
-    const imgAltMatch = linkMatch[2].match(/<img\b[^>]*alt\s*=\s*["']([^"']+)["']/i);
-    const accessibleName = (text || attrs['aria-label'] || attrs.title || imgAltMatch?.[1] || '').trim();
-    if (!accessibleName && !attrs['aria-labelledby']) {
+    const accessibleName = ariaName(attrs, byId) ?? (text || attrs.title?.trim());
+    if (!accessibleName) {
       addFinding(findings, 'link-name', {
         selector: attrs.id ? `a#${attrs.id}` : `a[href="${href.slice(0, 60)}"]`,
-        snippet: snippetOf(linkMatch[0]),
+        snippet: snippetOf(cleaned.slice(link.start, link.end)),
         detail: `href="${href.slice(0, 80)}"`
       });
-    } else if (accessibleName && AMBIGUOUS_LINK_TEXTS.has(accessibleName.toLowerCase()) && !attrs['aria-label']) {
+    } else if (accessibleName && AMBIGUOUS_LINK_TEXTS.has(accessibleName.toLowerCase())) {
       addFinding(findings, 'link-ambiguous', {
         selector: attrs.id ? `a#${attrs.id}` : 'a',
-        snippet: snippetOf(linkMatch[0]),
+        snippet: snippetOf(cleaned.slice(link.start, link.end)),
         detail: `text="${accessibleName}"`
       });
     }
@@ -390,15 +471,7 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
   }
 
   // 16. duplicate-id
-  const idRe = /\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
-  let idMatch;
-  const idCounts = Object.create(null);
-  while ((idMatch = idRe.exec(cleaned))) {
-    const idVal = (idMatch[1] || idMatch[2] || '').trim();
-    if (!idVal) continue;
-    idCounts[idVal] = (idCounts[idVal] || 0) + 1;
-  }
-  for (const [idVal, count] of Object.entries(idCounts)) {
+  for (const [idVal, count] of idCounts) {
     if (count > 1) {
       addFinding(findings, 'duplicate-id', {
         selector: `#${idVal}`,
@@ -414,7 +487,7 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
   while ((ifMatch = iframeRe.exec(cleaned))) {
     const attrs = parseAttrs(ifMatch[1]);
     if ((attrs['aria-hidden'] || '').toLowerCase() === 'true' || (attrs.tabindex === '-1' && !attrs.src)) continue;
-    if (!attrs.title?.trim() && !hasAriaName(attrs)) {
+    if (!(ariaName(attrs, byId) ?? attrs.title?.trim())) {
       addFinding(findings, 'iframe-title', {
         selector: attrs.id ? `iframe#${attrs.id}` : 'iframe',
         snippet: snippetOf(ifMatch[0]),
@@ -480,7 +553,7 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
     const isDialog = tag === 'dialog' || role === 'dialog' || role === 'alertdialog';
     if (!isDialog) continue;
     if ((attrs['aria-hidden'] || '').toLowerCase() === 'true') continue;
-    if (!hasAriaName(attrs) && !attrs.title?.trim()) {
+    if (!(ariaName(attrs, byId) ?? attrs.title?.trim())) {
       addFinding(findings, 'dialog-accessible', {
         selector: attrs.id ? `${tag}#${attrs.id}` : `${tag}${role ? `[role="${role}"]` : ''}`,
         snippet: snippetOf(dlgMatch[0]),
@@ -491,7 +564,10 @@ export function auditHtml(rawHtml, { url = null, mode = 'static' } = {}) {
 
   return {
     tool: 'a11y-advisor',
-    version: '0.3.0',
+    version: VERSION,
+    checkedRuleIds: Object.values(RULES)
+      .filter(rule => (rule.mode === 'static' || rule.mode === 'both') && (isFullDocument || !DOCUMENT_RULE_IDS.has(rule.id)))
+      .map(rule => rule.id),
     mode,
     url,
     auditedAt: new Date().toISOString(),

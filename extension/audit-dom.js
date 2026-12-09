@@ -41,6 +41,44 @@
     return rect.width > 0 && rect.height > 0;
   }
 
+  function hiddenFromName(el) {
+    const style = getComputedStyle(el);
+    return el.hidden || el.getAttribute('aria-hidden') === 'true' ||
+      style.display === 'none' || style.visibility === 'hidden' || style.contentVisibility === 'hidden';
+  }
+
+  // Resolve common HTML/ARIA name sources. Directly referenced hidden text can name a control.
+  function nameContent(el, includeHidden = false, exclude = null) {
+    if (el === exclude || (!includeHidden && hiddenFromName(el))) return '';
+    const aria = el.getAttribute('aria-label')?.trim();
+    if (aria) return aria;
+    if (el.localName === 'img') return el.getAttribute('alt')?.trim() || '';
+    if (['script', 'style', 'template'].includes(el.localName)) return '';
+    return Array.from(el.childNodes, (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+      return node.nodeType === Node.ELEMENT_NODE ? nameContent(node, includeHidden, exclude) : '';
+    }).join(' ').trim();
+  }
+
+  function accessibleName(el, allowContent = true) {
+    const refs = (el.getAttribute('aria-labelledby') || '').trim().split(/\s+/)
+      .filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
+    if (refs.length) {
+      return refs.map((ref) => nameContent(ref, hiddenFromName(ref) || ref.getClientRects().length === 0)).join(' ').trim();
+    }
+    const label = el.getAttribute('aria-label')?.trim();
+    if (label) return label;
+    for (const nativeLabel of el.labels || []) {
+      const text = nameContent(nativeLabel, false, el);
+      if (text) return text;
+    }
+    if (allowContent) {
+      const text = nameContent(el);
+      if (text) return text;
+    }
+    return el.getAttribute('title')?.trim() || '';
+  }
+
   function selectorOf(el) {
     if (!el || el.nodeType !== 1) return '';
     if (el.id) return `${el.tagName.toLowerCase()}#${el.id}`;
@@ -93,7 +131,7 @@
   // 4. images
   document.querySelectorAll('img').forEach((img) => {
     if (img.getAttribute('aria-hidden') === 'true' || ['presentation', 'none'].includes(img.getAttribute('role'))) return;
-    if (!img.hasAttribute('alt') && !img.getAttribute('aria-label') && !img.getAttribute('aria-labelledby')) {
+    if (!img.hasAttribute('alt') && !accessibleName(img)) {
       push('img-alt', img, img.src ? `src="${img.src.slice(0, 60)}"` : 'Missing alt');
     } else if (img.alt && (/^(img|image|photo|picture|icon|사진|이미지|그림)$/i.test(img.alt.trim()) || /\.(png|jpe?g|gif|webp|svg)$/i.test(img.alt.trim()))) {
       push('img-alt-suspicious', img, `alt="${img.alt.trim()}"`);
@@ -104,29 +142,19 @@
   document.querySelectorAll('input, select, textarea').forEach((ctrl) => {
     if (ctrl.tagName === 'INPUT' && ['hidden', 'submit', 'reset', 'button', 'image'].includes((ctrl.type || 'text').toLowerCase())) return;
     if (!isVisible(ctrl)) return;
-    const hasLabel = (ctrl.labels && ctrl.labels.length > 0) || ctrl.getAttribute('aria-label') || ctrl.getAttribute('aria-labelledby') || ctrl.getAttribute('title');
-    if (!hasLabel) push('form-label', ctrl, `${ctrl.tagName.toLowerCase()} missing label`);
+    if (!accessibleName(ctrl, false)) push('form-label', ctrl, ctrl.tagName.toLowerCase() + ' missing label');
   });
 
   // 6. buttons
   document.querySelectorAll('button').forEach((btn) => {
     if (!isVisible(btn)) return;
-    const txt = (btn.innerText || btn.textContent || '').trim();
-    const imgAlt = btn.querySelector('img[alt]')?.getAttribute('alt')?.trim();
-    if (!txt && !btn.getAttribute('aria-label') && !btn.getAttribute('aria-labelledby') && !btn.getAttribute('title') && !imgAlt) {
-      push('button-name', btn, 'Empty button');
-    }
+    if (!accessibleName(btn)) push('button-name', btn, 'Empty button');
   });
 
   // 7. links
   document.querySelectorAll('a[href]').forEach((a) => {
     if (!isVisible(a)) return;
-    const txt = (a.innerText || a.textContent || '').trim();
-    const imgAlt = a.querySelector('img[alt]')?.getAttribute('alt')?.trim();
-    const name = txt || a.getAttribute('aria-label') || a.getAttribute('title') || imgAlt || '';
-    if (!name && !a.getAttribute('aria-labelledby')) {
-      push('link-name', a, `href="${(a.getAttribute('href') || '').slice(0, 60)}"`);
-    }
+    if (!accessibleName(a)) push('link-name', a, 'Link has no accessible name');
   });
 
   // 8. main landmark & h1
@@ -167,16 +195,56 @@
   }
 
   // 11. Live WCAG 2.2 SC 2.5.8 target size (24x24 CSS px)
-  let targetIssues = 0;
-  document.querySelectorAll('button, a[href], input[type="checkbox"], input[type="radio"], [role="button"]').forEach((el) => {
-    if (targetIssues >= 20 || !isVisible(el)) return;
-    if (el.tagName === 'A' && el.closest('p, li')) return; // inline text links exempt
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 24 || rect.height < 24) {
-      targetIssues += 1;
-      push('target-size', el, `${Math.round(rect.width)}×${Math.round(rect.height)}px (< 24×24px)`);
+  const targetSelector = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"]';
+  const targets = Array.from(document.querySelectorAll(targetSelector))
+    .filter((el) => isVisible(el) && !el.matches(':disabled') && !el.closest('[inert]'))
+    .map((el) => {
+      const rect = el.getBoundingClientRect();
+      const small = rect.width < 24 || rect.height < 24;
+      return { el, rect, small, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    });
+
+  function conflicts(target, other) {
+    if (!target.small) return false;
+    // WCAG 2.5.8 spacing exception: a 24px circle may touch but not overlap
+    // another target or another undersized target's 24px circle.
+    if (other.small && Math.hypot(target.x - other.x, target.y - other.y) < 24) return true;
+    const dx = Math.max(other.rect.left - target.x, 0, target.x - other.rect.right);
+    const dy = Math.max(other.rect.top - target.y, 0, target.y - other.rect.bottom);
+    return Math.hypot(dx, dy) < 12;
+  }
+
+  function withinSentence(el) {
+    if (getComputedStyle(el).display !== 'inline') return false;
+    let current = el;
+    while (current.parentElement) {
+      const siblings = [...current.parentElement.childNodes];
+      if (siblings.some((node) => node !== current && node.nodeType === Node.TEXT_NODE && node.textContent.trim())) return true;
+      current = current.parentElement;
+      if (getComputedStyle(current).display !== 'inline') break;
     }
-  });
+    return false;
+  }
+
+  // Restrict comparisons to nearby rows. Neighbors still count even if their own size is exempt.
+  const collisions = new Set();
+  targets.sort((a, b) => a.rect.top - b.rect.top);
+  for (let i = 0; i < targets.length; i++) {
+    const first = targets[i];
+    for (let j = i + 1; j < targets.length; j++) {
+      const second = targets[j];
+      if (second.rect.top >= first.rect.bottom + 24) break;
+      if (conflicts(first, second)) collisions.add(first);
+      if (conflicts(second, first)) collisions.add(second);
+    }
+  }
+  let targetIssues = 0;
+  for (const { el, rect } of collisions) {
+    if (withinSentence(el)) continue;
+    push('target-size', el, Math.round(rect.width) + '×' + Math.round(rect.height) +
+      'px with a nearby target. Review equivalent controls, user-agent sizing, and essential exceptions.');
+    if (++targetIssues === 20) break;
+  }
 
   // Expose highlight toggle helper on window
   window.__a11yAdvisorToggleHighlight = (enable) => {
@@ -199,6 +267,11 @@
     title: document.title,
     mode: 'browser-live',
     auditedAt: new Date().toISOString(),
+    checkedRuleIds: [
+      'html-has-lang', 'document-title', 'meta-viewport-zoom', 'img-alt', 'img-alt-suspicious',
+      'form-label', 'button-name', 'link-name', 'landmark-main', 'heading-h1', 'tabindex-positive',
+      'color-contrast', 'target-size'
+    ],
     findings
   };
 })();

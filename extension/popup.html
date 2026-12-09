@@ -29,7 +29,7 @@
 </head>
 <body>
   <header>
-    <h1>a11y-advisor <small style="color:#9fb0d6">v0.1.0</small></h1>
+    <h1>a11y-advisor <small id="version" style="color:#9fb0d6"></small></h1>
     <button id="langToggle" class="lang-btn" type="button">한국어</button>
   </header>
   <main>
@@ -52,8 +52,8 @@
       <button id="toggleHighlight" class="btn secondary" type="button">Highlight DOM</button>
     </div>
     <div id="findingsList" class="list"></div>
-    <div id="statusMsg" class="status"></div>
+    <div id="statusMsg" class="status" role="status"></div>
   </main>
-  <script src="popup.js"></script>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>

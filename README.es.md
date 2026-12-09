@@ -6,7 +6,7 @@
 
 ## Características clave
 - **5 estándares globales y locales:** Cada regla (26 en total) se mapea a **WCAG 2.2 (AA)**, **EAA (EN 301 549)**, **ADA (EE. UU.)**, **KWCAG 2.2** y **JIS X 8341-3**.
-- **Consultoría IA sin claves API:** Genera prompts estructurados con parches Before/After, plan por roles y lista manual (~60% fuera de escáneres automáticos) listos para Claude Code, Codex o Cursor.
+- **Consultoría IA sin claves API:** Genera prompts estructurados con parches Before/After, plan por roles y lista manual listos para Claude Code, Codex o Cursor.
 - **Rastreo multipágina + Extensión Chrome (MV3):** `--crawl` audita todo el sitio y la extensión mide contraste real (4.5:1 / 3:1) y tamaño de objetivo táctil (24×24px).
 
 ## Inicio rápido

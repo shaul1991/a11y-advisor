@@ -146,7 +146,7 @@ export const RULES = {
     role: 'developer',
     mode: 'both',
     legalRisk: 'high',
-    standards: { wcag: '1.4.4 (AA)', kwcag: '1.4.4 텍스트 크기 조정', eaa: 'EN 301 549 §9.1.4.4', ada: 'Low-vision magnification blocked', jis: '1.4.4 (AA)' },
+    standards: { wcag: '1.4.4 (AA)', kwcag: '해당 없음 (WCAG 1.4.4 준용 권장)', eaa: 'EN 301 549 §9.1.4.4', ada: 'Low-vision magnification blocked', jis: '1.4.4 (AA)' },
     title: {
       en: 'Viewport meta disables pinch-to-zoom',
       ko: 'viewport 메타 태그가 화면 확대를 차단함',
@@ -320,7 +320,7 @@ export const RULES = {
     role: 'developer',
     mode: 'both',
     legalRisk: 'high',
-    standards: { wcag: '4.1.2 (A)', kwcag: '4.1.2 이름, 역할, 값', eaa: 'EN 301 549 §9.4.1.2', ada: 'Top ADA litigation trigger (empty buttons)', jis: '4.1.2 (A)' },
+    standards: { wcag: '4.1.2 (A)', kwcag: '4.2.1 웹 애플리케이션 접근성 준수', eaa: 'EN 301 549 §9.4.1.2', ada: 'Top ADA litigation trigger (empty buttons)', jis: '4.1.2 (A)' },
     title: {
       en: 'Button has no accessible name',
       ko: '버튼(<button>)에 접근 가능한 이름 누락',
@@ -349,7 +349,7 @@ export const RULES = {
     role: 'content',
     mode: 'both',
     legalRisk: 'high',
-    standards: { wcag: '2.4.4 (A) / 4.1.2 (A)', kwcag: '2.4.4 링크 목적 (맥락에서)', eaa: 'EN 301 549 §9.2.4.4', ada: 'Top ADA litigation trigger (empty links)', jis: '2.4.4 (A)' },
+    standards: { wcag: '2.4.4 (A) / 4.1.2 (A)', kwcag: '2.4.3 적절한 링크 텍스트', eaa: 'EN 301 549 §9.2.4.4', ada: 'Top ADA litigation trigger (empty links)', jis: '2.4.4 (A)' },
     title: {
       en: 'Link has no discernible text',
       ko: '링크(<a>)에 식별 가능한 텍스트 누락',
@@ -378,7 +378,7 @@ export const RULES = {
     role: 'content',
     mode: 'both',
     legalRisk: 'low',
-    standards: { wcag: '2.4.4 (A)', kwcag: '2.4.4 링크 목적 (맥락에서)', eaa: 'EN 301 549 §9.2.4.4', ada: 'Unclear link destination', jis: '2.4.4 (A)' },
+    standards: { wcag: '2.4.4 (A)', kwcag: '2.4.3 적절한 링크 텍스트', eaa: 'EN 301 549 §9.2.4.4', ada: 'Unclear link destination', jis: '2.4.4 (A)' },
     title: {
       en: 'Ambiguous link text (e.g., "click here", "more")',
       ko: '모호한 링크 문구 ("여기 클릭", "더보기", "자세히")',
@@ -407,7 +407,7 @@ export const RULES = {
     role: 'developer',
     mode: 'both',
     legalRisk: 'medium',
-    standards: { wcag: '1.3.1 (A) / 2.4.1 (A)', kwcag: '2.4.1 반복 영역 건너뛰기', eaa: 'EN 301 549 §9.2.4.1', ada: 'Navigation landmark missing', jis: '2.4.1 (A)' },
+    standards: { wcag: '1.3.1 (A) / 2.4.1 (A)', kwcag: '2.4.1 반복영역 건너뛰기', eaa: 'EN 301 549 §9.2.4.1', ada: 'Navigation landmark missing', jis: '2.4.1 (A)' },
     title: {
       en: 'Document missing a <main> landmark',
       ko: '페이지에 <main> 랜드마크 요소 누락',
@@ -436,7 +436,7 @@ export const RULES = {
     role: 'developer',
     mode: 'both',
     legalRisk: 'medium',
-    standards: { wcag: '2.4.1 (A)', kwcag: '2.4.1 반복 영역 건너뛰기', eaa: 'EN 301 549 §9.2.4.1', ada: 'Keyboard bypass mechanism missing', jis: '2.4.1 (A)' },
+    standards: { wcag: '2.4.1 (A)', kwcag: '2.4.1 반복영역 건너뛰기', eaa: 'EN 301 549 §9.2.4.1', ada: 'Keyboard bypass mechanism missing', jis: '2.4.1 (A)' },
     title: {
       en: 'No skip-to-content link found before navigation',
       ko: '본문 바로가기(Skip Navigation) 링크 미확인',
@@ -494,7 +494,7 @@ export const RULES = {
     role: 'content',
     mode: 'both',
     legalRisk: 'low',
-    standards: { wcag: '1.3.1 (A)', kwcag: '1.3.1 정보와 관계', eaa: 'EN 301 549 §9.1.3.1', ada: 'Heading hierarchy skipped', jis: '1.3.1 (A)' },
+    standards: { wcag: '1.3.1 (A)', kwcag: '1.3.2 콘텐츠의 선형구조', eaa: 'EN 301 549 §9.1.3.1', ada: 'Heading hierarchy skipped', jis: '1.3.1 (A)' },
     title: {
       en: 'Heading levels skip sequentially (e.g. <h1> to <h3>)',
       ko: '헤딩 계층이 단계를 건너뜀 (예: <h1> 다음 <h3>)',
@@ -552,7 +552,7 @@ export const RULES = {
     role: 'developer',
     mode: 'both',
     legalRisk: 'high',
-    standards: { wcag: '4.1.2 (A) / 1.3.1 (A)', kwcag: '4.1.2 이름, 역할, 값', eaa: 'EN 301 549 §9.4.1.2', ada: 'Focusable element hidden from AT', jis: '4.1.2 (A)' },
+    standards: { wcag: '4.1.2 (A) / 1.3.1 (A)', kwcag: '4.2.1 웹 애플리케이션 접근성 준수', eaa: 'EN 301 549 §9.4.1.2', ada: 'Focusable element hidden from AT', jis: '4.1.2 (A)' },
     title: {
       en: 'Focusable element inside aria-hidden="true"',
       ko: 'aria-hidden="true" 영역 내부에 포커스 가능한 요소 존재',
@@ -581,7 +581,7 @@ export const RULES = {
     role: 'developer',
     mode: 'both',
     legalRisk: 'medium',
-    standards: { wcag: '4.1.2 (A)', kwcag: '4.1.2 이름, 역할, 값', eaa: 'EN 301 549 §9.4.1.2', ada: 'Invalid ARIA role breaks AT semantics', jis: '4.1.2 (A)' },
+    standards: { wcag: '4.1.2 (A)', kwcag: '4.2.1 웹 애플리케이션 접근성 준수', eaa: 'EN 301 549 §9.4.1.2', ada: 'Invalid ARIA role breaks AT semantics', jis: '4.1.2 (A)' },
     title: {
       en: 'Invalid or misspelled WAI-ARIA role attribute',
       ko: '유효하지 않거나 오타가 있는 WAI-ARIA role 속성',
@@ -784,7 +784,7 @@ export const RULES = {
     role: 'designer',
     mode: 'browser',
     legalRisk: 'medium',
-    standards: { wcag: '2.5.8 (AA)', kwcag: '2.1.3 조작 가능 (컨트롤 크기)', eaa: 'EN 301 549 §9.2.5.8', ada: 'WCAG 2.2 touch target size', jis: '2.5.8 (AA)' },
+    standards: { wcag: '2.5.8 (AA)', kwcag: '2.1.3 조작 가능', eaa: 'EN 301 549 V4.1.1 §9.2.5.8 (not in V3.2.1)', ada: 'WCAG 2.2 touch target size', jis: 'Not in JIS X 8341-3:2016 (WCAG 2.2 draft)' },
     title: {
       en: 'Interactive target smaller than 24×24 CSS px',
       ko: '클릭/터치 컨트롤 크기가 24×24px 미만',
@@ -882,7 +882,7 @@ export const MANUAL_CHECKLIST = [
   {
     id: 'manual-zoom-reflow',
     wcag: '1.4.10 (AA)',
-    kwcag: '1.4.4 텍스트 크기 조정',
+    kwcag: '1.4.4 콘텐츠 간의 구분 (WCAG 1.4.10 리플로우 병행)',
     en: 'At 200% zoom or 320px viewport width, does content reflow cleanly without horizontal scrolling or clipped text?',
     ko: '200% 확대 또는 320px 폭에서 가로 스크롤이나 텍스트 잘림 없이 자연스럽게 재배치되는가?',
     ja: '200% 拡大または 320px 幅で横スクロールや文字切れなくリフローされるか？',
@@ -899,6 +899,42 @@ export const MANUAL_CHECKLIST = [
     zh: '视频是否提供准确字幕，动态提示和表单错误是否通过 aria-live 通知屏幕阅读器？',
     es: '¿Los videos tienen subtítulos precisos y los avisos dinámicos usan aria-live?'
   }
+];
+
+export const KWCAG_22_ITEMS = [
+  { id: '1.1.1', principle: '1. 인식의 용이성', name: '적절한 대체 텍스트 제공', ruleIds: ['img-alt', 'img-alt-suspicious'] },
+  { id: '1.2.1', principle: '1. 인식의 용이성', name: '자막 제공', ruleIds: [] },
+  { id: '1.3.1', principle: '1. 인식의 용이성', name: '표의 구성', ruleIds: ['table-headers'] },
+  { id: '1.3.2', principle: '1. 인식의 용이성', name: '콘텐츠의 선형구조', ruleIds: ['heading-order'] },
+  { id: '1.3.3', principle: '1. 인식의 용이성', name: '명확한 지시사항 제공', ruleIds: [] },
+  { id: '1.4.1', principle: '1. 인식의 용이성', name: '색에 무관한 콘텐츠 인식', ruleIds: [] },
+  { id: '1.4.2', principle: '1. 인식의 용이성', name: '자동 재생 금지', ruleIds: ['media-autoplay'] },
+  { id: '1.4.3', principle: '1. 인식의 용이성', name: '텍스트 콘텐츠의 명도 대비', ruleIds: ['color-contrast'] },
+  { id: '1.4.4', principle: '1. 인식의 용이성', name: '콘텐츠 간의 구분', ruleIds: [] },
+  { id: '2.1.1', principle: '2. 운용의 용이성', name: '키보드 사용 보장', ruleIds: [] },
+  { id: '2.1.2', principle: '2. 운용의 용이성', name: '초점 이동과 표시', ruleIds: ['tabindex-positive', 'focus-outline-removed', 'dialog-accessible'] },
+  { id: '2.1.3', principle: '2. 운용의 용이성', name: '조작 가능', ruleIds: ['target-size'] },
+  { id: '2.1.4', principle: '2. 운용의 용이성', name: '문자 단축키', ruleIds: [] },
+  { id: '2.2.1', principle: '2. 운용의 용이성', name: '응답시간 조절', ruleIds: ['meta-refresh-redirect'] },
+  { id: '2.2.2', principle: '2. 운용의 용이성', name: '정지 기능 제공', ruleIds: [] },
+  { id: '2.3.1', principle: '2. 운용의 용이성', name: '깜빡임과 번쩍임 사용 제한', ruleIds: [] },
+  { id: '2.4.1', principle: '2. 운용의 용이성', name: '반복영역 건너뛰기', ruleIds: ['landmark-main', 'skip-link'] },
+  { id: '2.4.2', principle: '2. 운용의 용이성', name: '제목 제공', ruleIds: ['document-title', 'heading-h1', 'iframe-title'] },
+  { id: '2.4.3', principle: '2. 운용의 용이성', name: '적절한 링크 텍스트', ruleIds: ['link-name', 'link-ambiguous'] },
+  { id: '2.4.4', principle: '2. 운용의 용이성', name: '고정된 참조 위치 정보', ruleIds: [] },
+  { id: '2.5.1', principle: '2. 운용의 용이성', name: '단일 포인터 입력 지원', ruleIds: [] },
+  { id: '2.5.2', principle: '2. 운용의 용이성', name: '포인터 입력 취소', ruleIds: [] },
+  { id: '2.5.3', principle: '2. 운용의 용이성', name: '레이블과 네임', ruleIds: [] },
+  { id: '2.5.4', principle: '2. 운용의 용이성', name: '동작기반 작동', ruleIds: [] },
+  { id: '3.1.1', principle: '3. 이해의 용이성', name: '기본 언어 표시', ruleIds: ['html-has-lang'] },
+  { id: '3.2.1', principle: '3. 이해의 용이성', name: '사용자 요구에 따른 실행', ruleIds: [] },
+  { id: '3.2.2', principle: '3. 이해의 용이성', name: '찾기 쉬운 도움 정보', ruleIds: [] },
+  { id: '3.3.1', principle: '3. 이해의 용이성', name: '오류 정정', ruleIds: ['form-error-describedby'] },
+  { id: '3.3.2', principle: '3. 이해의 용이성', name: '레이블 제공', ruleIds: ['form-label'] },
+  { id: '3.3.3', principle: '3. 이해의 용이성', name: '접근 가능한 인증', ruleIds: [] },
+  { id: '3.3.4', principle: '3. 이해의 용이성', name: '반복 입력 정보', ruleIds: [] },
+  { id: '4.1.1', principle: '4. 견고성', name: '마크업 오류 방지', ruleIds: ['duplicate-id'] },
+  { id: '4.2.1', principle: '4. 견고성', name: '웹 애플리케이션 접근성 준수', ruleIds: ['button-name', 'aria-hidden-focus', 'aria-valid-role'] }
 ];
 
 export function getRule(ruleId) {

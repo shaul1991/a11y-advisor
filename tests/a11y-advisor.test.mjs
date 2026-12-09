@@ -237,13 +237,22 @@ test('v0.3.0 generates VPAT 2.5 Markdown, KWCAG 2.2 HTML, UTF-8 BOM CSV, white-l
   const curr = auditHtml('<html lang="ko"><head><title>Curr</title></head><body><main><h1>Hi</h1><img src="a.png" alt="Acme company emblem"><button>Save</button></main></body></html>', { url: 'https://example.com/' });
 
   const vpat = generateVpatMarkdown(prev, { productName: 'DemoApp', vendor: 'Acme' });
-  assert.match(vpat, /VPAT® 2\.5/);
+  assert.match(vpat, /ITI VPAT® Version 2\.5/);
+  assert.match(vpat, /## Terms \(Official ITI VPAT® 2\.5 Definitions\)/);
+  assert.match(vpat, /Table 1: Success Criteria, Level A/);
   assert.match(vpat, /Does Not Support/);
-  assert.match(vpat, /EN 301 549/);
+  // ITI VPAT 2.5 strictly restricts "Not Evaluated" to Level AAA — never in Level A/AA table cells
+  assert.doesNotMatch(vpat, /\|\s*\*\*Not Evaluated\*\*\s*\|/);
 
   const kwcag = generateKwcagChecklistHtml(prev, { productName: '데모앱', brandName: 'MyAgency' });
-  assert.match(kwcag, /MyAgency · KWCAG 2\.2/);
-  assert.match(kwcag, /미준수/);
+  assert.match(kwcag, /MyAgency · KWCAG 2\.2 \(33개 공식 검사항목\) 사전 진단표/);
+  assert.match(kwcag, /미준수 검출/);
+  assert.match(kwcag, /4\.2\.1 웹 애플리케이션 접근성 준수/);
+  assert.match(kwcag, /2\.4\.3 적절한 링크 텍스트/);
+  assert.doesNotMatch(kwcag, /4\.1\.2 이름, 역할, 값/);
+
+  const { KWCAG_22_ITEMS } = await import('../src/core/standards.mjs');
+  assert.equal(KWCAG_22_ITEMS.length, 33);
 
   const csv = generateCsvReport(prev, { lang: 'ko' });
   assert.ok(csv.startsWith('\uFEFFRule ID,'));

@@ -1,4 +1,4 @@
-import { MANUAL_CHECKLIST, RULES } from './standards.mjs';
+import { KWCAG_22_ITEMS, MANUAL_CHECKLIST, RULES } from './standards.mjs';
 import { groupFindingsByRule } from './consulting.mjs';
 
 function escHtml(str) {
@@ -15,108 +15,178 @@ function escCsv(str) {
   return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function generateVpatMarkdown(auditResult, { productName = 'Web Application', vendor = 'Organization', url = null } = {}) {
+const VPAT_WCAG_CRITERIA = [
+  { sc: '1.1.1', name: 'Non-text Content', level: 'A', ruleIds: ['img-alt', 'img-alt-suspicious'] },
+  { sc: '1.3.1', name: 'Info and Relationships', level: 'A', ruleIds: ['form-label', 'landmark-main', 'heading-h1', 'heading-order', 'table-headers', 'duplicate-id'] },
+  { sc: '1.4.2', name: 'Audio Control', level: 'A', ruleIds: ['media-autoplay'] },
+  { sc: '2.2.1', name: 'Timing Adjustable', level: 'A', ruleIds: ['meta-refresh-redirect'] },
+  { sc: '2.4.1', name: 'Bypass Blocks', level: 'A', ruleIds: ['landmark-main', 'skip-link', 'iframe-title'] },
+  { sc: '2.4.2', name: 'Page Titled', level: 'A', ruleIds: ['document-title'] },
+  { sc: '2.4.3', name: 'Focus Order', level: 'A', ruleIds: ['tabindex-positive', 'dialog-accessible'] },
+  { sc: '2.4.4', name: 'Link Purpose (In Context)', level: 'A', ruleIds: ['link-name', 'link-ambiguous'] },
+  { sc: '3.1.1', name: 'Language of Page', level: 'A', ruleIds: ['html-has-lang'] },
+  { sc: '3.3.1', name: 'Error Identification', level: 'A', ruleIds: ['form-error-describedby'] },
+  { sc: '3.3.2', name: 'Labels or Instructions', level: 'A', ruleIds: ['form-label'] },
+  { sc: '4.1.2', name: 'Name, Role, Value', level: 'A', ruleIds: ['button-name', 'link-name', 'aria-hidden-focus', 'aria-valid-role', 'dialog-accessible', 'iframe-title'] },
+  { sc: '1.4.3', name: 'Contrast (Minimum)', level: 'AA', ruleIds: ['color-contrast'] },
+  { sc: '1.4.4', name: 'Resize Text', level: 'AA', ruleIds: ['meta-viewport-zoom'] },
+  { sc: '2.4.6', name: 'Headings and Labels', level: 'AA', ruleIds: ['heading-h1'] },
+  { sc: '2.4.7', name: 'Focus Visible', level: 'AA', ruleIds: ['focus-outline-removed'] },
+  { sc: '2.5.8', name: 'Target Size (Minimum) (WCAG 2.2 / EN 301 549 V4.1.1)', level: 'AA', ruleIds: ['target-size'] }
+];
+
+export function generateVpatMarkdown(auditResult, { productName = 'Web Application', vendor = 'Organization', contact = '[Insert Contact Email]', url = null } = {}) {
   const targetUrl = url || auditResult.url || '(local HTML)';
   const grouped = new Map(groupFindingsByRule(auditResult.findings || []).map((g) => [g.ruleId, g]));
   const dateStr = (auditResult.auditedAt || new Date().toISOString()).slice(0, 10);
+  const isBrowser = auditResult.mode === 'browser-live';
 
-  const lines = [
-    `# VPAT® 2.5 Accessibility Conformance Report (Draft)`,
-    '',
-    `- **Product:** ${productName}`,
-    `- **Vendor / Organization:** ${vendor}`,
-    `- **Target URL:** ${targetUrl}`,
-    `- **Evaluation Date:** ${dateStr}`,
-    `- **Evaluation Method:** Automated audit via \`a11y-advisor v0.3.0\` (\`${auditResult.mode}\`) + manual verification required for full certification`,
-    `- **Automated Score:** ${auditResult.summary.score}/100 (Grade ${auditResult.summary.grade})`,
-    '',
-    '> **Disclaimer:** Automated scanners detect deterministic DOM/markup issues (~30–40% of WCAG 2.2 criteria). Complete the manual checklist below with assistive technology before formal legal/procurement submission.',
-    '',
-    '## WCAG 2.2 (Level A & AA) / EN 301 549 (EAA) / Revised Section 508 Table',
-    '',
-    '| Rule ID | WCAG 2.2 | EAA (EN 301 549) | Conformance Level | Remarks & Automated Evidence |',
-    '| --- | --- | --- | --- | --- |'
-  ];
+  function evalCriteriaRow(c) {
+    const matched = c.ruleIds.map((id) => grouped.get(id)).filter(Boolean);
+    const allBrowserOnly = c.ruleIds.every((id) => RULES[id]?.mode === 'browser');
 
-  for (const rule of Object.values(RULES)) {
-    const hit = grouped.get(rule.id);
-    const isBrowserOnlyInStatic = rule.mode === 'browser' && auditResult.mode !== 'browser-live';
-    let status;
-    let remarks;
-    if (isBrowserOnlyInStatic) {
-      status = 'Not Evaluated';
-      remarks = 'Requires live browser rendering (`--browser` or Chrome Extension).';
-    } else if (!hit) {
-      status = 'Supports (Automated)';
-      remarks = 'No automated violations detected.';
-    } else if (hit.severity === 'critical' || hit.severity === 'serious') {
-      status = 'Does Not Support';
-      remarks = `${hit.items.length} violation(s): ${rule.title.en}`;
-    } else {
-      status = 'Partially Supports';
-      remarks = `${hit.items.length} issue(s): ${rule.title.en}`;
+    if (allBrowserOnly && !isBrowser) {
+      return {
+        level: '[Manual / Browser Verification Required]',
+        remarks: `Static HTML audit cannot measure rendered CSS/DOM for ${c.sc}. Run \`--browser\` or the Chrome Extension and complete manual testing before replacing this placeholder (Note: ITI VPAT 2.5 restricts "Not Evaluated" strictly to Level AAA).`
+      };
     }
-    lines.push(`| \`${rule.id}\` | ${rule.standards.wcag} | ${rule.standards.eaa} | **${status}** | ${remarks} |`);
+    if (!matched.length) {
+      return {
+        level: 'Supports (Automated Check Only — Manual Review Pending)',
+        remarks: `No automated violations detected by \`a11y-advisor\` (${c.ruleIds.join(', ')}). Confirm full compliance via manual assistive-technology testing.`
+      };
+    }
+    const hasCriticalOrSerious = matched.some((m) => m.severity === 'critical' || m.severity === 'serious');
+    const summary = matched.map((m) => `${m.ruleId} (${m.items.length}x)`).join(', ');
+    return {
+      level: hasCriticalOrSerious ? 'Does Not Support' : 'Partially Supports',
+      remarks: `Automated audit detected defects: ${summary}. Remediation required before final ACR publication.`
+    };
   }
 
-  lines.push('');
-  lines.push('## Required Manual Verification Criteria');
-  lines.push('');
-  for (const item of MANUAL_CHECKLIST) {
-    lines.push(`- [ ] **WCAG ${item.wcag}** — ${item.en}`);
-  }
+  const renderTable = (level) => {
+    const rows = VPAT_WCAG_CRITERIA.filter((c) => c.level === level).map((c) => {
+      const r = evalCriteriaRow(c);
+      return `| ${c.sc} ${c.name} (Level ${c.level}) | ${r.level} | ${r.remarks} |`;
+    });
+    return [
+      '| Criteria | Conformance Level | Remarks and Explanations |',
+      '| --- | --- | --- |',
+      ...rows
+    ].join('\n');
+  };
 
-  return `${lines.join('\n')}\n`;
+  return [
+    `# Accessibility Conformance Report (Draft) — ITI VPAT® Version 2.5 Format`,
+    '',
+    '## Product & Report Information',
+    `- **Name of Product/Version:** ${productName}`,
+    `- **Report Date:** ${dateStr}`,
+    `- **Product Description:** Web interface at ${targetUrl}`,
+    `- **Vendor / Organization:** ${vendor}`,
+    `- **Contact Information:** ${contact}`,
+    `- **Notes:** Automated draft generated by \`a11y-advisor v0.3.1\` (\`${auditResult.mode}\`, automated score ${auditResult.summary.score}/100). This draft covers automated deterministic rules only and is NOT a completed legal ACR until manual assistive-technology verification is finished.`,
+    `- **Evaluation Methods Used:** Automated deterministic HTML/DOM audit via \`a11y-advisor\`. Manual keyboard, screen reader, zoom/reflow, and media testing must be appended before publication.`,
+    '',
+    '## Applicable Standards/Guidelines',
+    '- **WCAG 2.2** (Levels A and AA)',
+    '- **Revised Section 508** (references WCAG 2.0 Level A & AA)',
+    '- **EN 301 549 (EAA):** V3.2.1 (WCAG 2.1 Level AA — harmonized EU Official Journal baseline) and V4.1.1 (WCAG 2.2 Level AA — published by ETSI Sept 2026)',
+    '',
+    '## Terms (Official ITI VPAT® 2.5 Definitions)',
+    '- **Supports:** The functionality of the product has at least one method that meets the criterion without known defects or meets with equivalent facilitation.',
+    '- **Partially Supports:** Some functionality of the product does not meet the criterion.',
+    '- **Does Not Support:** The majority of product functionality does not meet the criterion.',
+    '- **Not Applicable:** The criterion is not relevant to the product.',
+    '- **Not Evaluated:** The product has not been evaluated against the criterion. *(Strictly limited to WCAG Level AAA criteria per ITI VPAT 2.5 rules.)*',
+    '',
+    '## Table 1: Success Criteria, Level A (Automated Subset)',
+    '',
+    renderTable('A'),
+    '',
+    '## Table 2: Success Criteria, Level AA (Automated Subset)',
+    '',
+    renderTable('AA'),
+    '',
+    '## Required Manual Verification Checklist (Before Final ACR Sign-off)',
+    '',
+    ...MANUAL_CHECKLIST.map((item) => `- [ ] **WCAG ${item.wcag}** — ${item.en}`),
+    ''
+  ].join('\n');
 }
 
 export function generateKwcagChecklistHtml(auditResult, { productName = '웹 서비스', brandName = 'a11y-advisor' } = {}) {
   const target = auditResult.url || '(로컬 HTML)';
   const grouped = new Map(groupFindingsByRule(auditResult.findings || []).map((g) => [g.ruleId, g]));
+  const isBrowser = auditResult.mode === 'browser-live';
 
-  const rows = Object.values(RULES).map((rule) => {
-    const hit = grouped.get(rule.id);
-    const isBrowserOnlyInStatic = rule.mode === 'browser' && auditResult.mode !== 'browser-live';
-    let badgeClass = 'ok';
-    let badgeText = '준수 (자동)';
-    let note = '자동 검출 위반 없음';
-    if (isBrowserOnlyInStatic) {
-      badgeClass = 'na';
-      badgeText = '실측 필요';
-      note = 'Chrome Extension 또는 --browser 모드로 실제 렌더링 확인 필요';
-    } else if (hit) {
-      badgeClass = hit.severity === 'critical' || hit.severity === 'serious' ? 'fail' : 'warn';
-      badgeText = hit.severity === 'critical' || hit.severity === 'serious' ? `미준수 (${hit.items.length}건)` : `보완 필요 (${hit.items.length}건)`;
-      note = `${rule.title.ko} — ${rule.fix.ko}`;
+  let autoPassCount = 0;
+  let violationCount = 0;
+  let manualOnlyCount = 0;
+
+  const rows = KWCAG_22_ITEMS.map((item) => {
+    if (!item.ruleIds.length) {
+      manualOnlyCount += 1;
+      return `<tr>
+        <td>${escHtml(item.principle)}</td>
+        <td><strong>${escHtml(item.id)} ${escHtml(item.name)}</strong></td>
+        <td><span class="st na">수동 심사 필수</span></td>
+        <td>자동화 도구가 판정할 수 없는 영역입니다. 키보드·스크린리더·전문가 수동 점검이 필요합니다.</td>
+      </tr>`;
     }
+
+    const hits = item.ruleIds.map((id) => grouped.get(id)).filter(Boolean);
+    const allBrowserOnly = item.ruleIds.every((id) => RULES[id]?.mode === 'browser');
+
+    if (allBrowserOnly && !isBrowser) {
+      manualOnlyCount += 1;
+      return `<tr>
+        <td>${escHtml(item.principle)}</td>
+        <td><strong>${escHtml(item.id)} ${escHtml(item.name)}</strong></td>
+        <td><span class="st na">브라우저 실측 필요</span></td>
+        <td>정적 HTML 검사에서는 측정 불가합니다. Chrome Extension 또는 <code>--browser</code> 모드로 실측하세요.</td>
+      </tr>`;
+    }
+
+    if (!hits.length) {
+      autoPassCount += 1;
+      return `<tr>
+        <td>${escHtml(item.principle)}</td>
+        <td><strong>${escHtml(item.id)} ${escHtml(item.name)}</strong></td>
+        <td><span class="st ok">자동 통과 (수동 병행)</span></td>
+        <td>연결된 자동 규칙(<code>${escHtml(item.ruleIds.join(', '))}</code>)에서 위반 없음. 문맥 적절성은 수동 확인 필요.</td>
+      </tr>`;
+    }
+
+    violationCount += 1;
+    const hasSevere = hits.some((h) => h.severity === 'critical' || h.severity === 'serious');
+    const detailText = hits.map((h) => `${RULES[h.ruleId]?.title?.ko || h.ruleId} (${h.items.length}건)`).join(' / ');
     return `<tr>
-      <td><strong>${escHtml(rule.standards.kwcag)}</strong><br><small>WCAG ${escHtml(rule.standards.wcag)}</small></td>
-      <td><code>${escHtml(rule.id)}</code></td>
-      <td>${escHtml(rule.role)}</td>
-      <td><span class="st ${badgeClass}">${escHtml(badgeText)}</span></td>
-      <td>${escHtml(note)}</td>
+      <td>${escHtml(item.principle)}</td>
+      <td><strong>${escHtml(item.id)} ${escHtml(item.name)}</strong></td>
+      <td><span class="st ${hasSevere ? 'fail' : 'warn'}">${hasSevere ? '미준수 검출' : '보완 필요'}</span></td>
+      <td>${escHtml(detailText)}</td>
     </tr>`;
   }).join('\n');
-
-  const manualRows = MANUAL_CHECKLIST.map((m) =>
-    `<tr><td><strong>${escHtml(m.kwcag)}</strong></td><td>${escHtml(m.ko)}</td><td><span class="st na">수동 심사</span></td></tr>`
-  ).join('\n');
 
   return `<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>KWCAG 2.2 웹 접근성 사전 진단표 — ${escHtml(productName)}</title>
+  <title>KWCAG 2.2 (KS X OT0003) 33개 검사항목 사전 진단표 — ${escHtml(productName)}</title>
   <style>
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#f8fafc; color:#0f172a; line-height:1.55; }
-    main { max-width:1040px; margin:0 auto; padding:32px 20px 60px; }
+    main { max-width:1080px; margin:0 auto; padding:32px 20px 60px; }
     h1 { margin:0 0 6px; font-size:24px; }
-    .meta { color:#475569; font-size:14px; margin-bottom:20px; }
+    .meta { color:#475569; font-size:14px; margin-bottom:16px; }
+    .notice { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px 14px; font-size:13px; color:#78350f; margin-bottom:20px; }
     .summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:24px; }
     .box { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px; }
     .box .v { font-size:26px; font-weight:800; }
     .box .l { font-size:12px; color:#64748b; }
-    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e2e8f0; margin-bottom:28px; font-size:13px; }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e2e8f0; font-size:13px; }
     th, td { padding:10px 12px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:top; }
     th { background:#f1f5f9; font-weight:700; }
     .st { display:inline-block; padding:2px 8px; border-radius:999px; font-weight:700; font-size:11px; white-space:nowrap; }
@@ -129,23 +199,18 @@ export function generateKwcagChecklistHtml(auditResult, { productName = '웹 서
 </head>
 <body>
   <main>
-    <h1>${escHtml(brandName)} · KWCAG 2.2 웹 접근성 사전 진단표</h1>
-    <p class="meta">대상 서비스: <strong>${escHtml(productName)}</strong> · URL: ${escHtml(target)} · 진단 시각: ${escHtml(auditResult.auditedAt)} · 모드: ${escHtml(auditResult.mode)}</p>
+    <h1>${escHtml(brandName)} · KWCAG 2.2 (33개 공식 검사항목) 사전 진단표</h1>
+    <p class="meta">대상: <strong>${escHtml(productName)}</strong> · URL: ${escHtml(target)} · 진단 시각: ${escHtml(auditResult.auditedAt)} · 모드: ${escHtml(auditResult.mode)}</p>
+    <div class="notice"><strong>기준 출처 및 한계:</strong> 국가표준 「한국형 웹 콘텐츠 접근성 지침 2.2 (KWCAG 2.2, KS X OT0003)」 4원칙 14지침 33개 검사항목 기준입니다. 자동 검사는 마크업·구조 오류의 사전 점검용이며, WA 품질인증 최종 심사는 전문가·사용자 수동 평가가 필수입니다.</div>
     <section class="summary" aria-label="진단 요약">
       <div class="box"><div class="v">${auditResult.summary.score}/100</div><div class="l">자동 진단 점수 (${escHtml(auditResult.summary.grade)})</div></div>
-      <div class="box"><div class="v">${auditResult.summary.bySeverity.critical}</div><div class="l">심각 (Critical)</div></div>
-      <div class="box"><div class="v">${auditResult.summary.bySeverity.serious}</div><div class="l">중요 (Serious)</div></div>
-      <div class="box"><div class="v">${auditResult.summary.bySeverity.moderate + auditResult.summary.bySeverity.minor}</div><div class="l">보통/경미</div></div>
+      <div class="box"><div class="v">33</div><div class="l">KWCAG 2.2 전체 항목</div></div>
+      <div class="box"><div class="v">${violationCount}</div><div class="l">자동 위반 검출 항목</div></div>
+      <div class="box"><div class="v">${autoPassCount} / ${manualOnlyCount}</div><div class="l">자동 통과 / 수동·실측 필요</div></div>
     </section>
-    <h2>1. KWCAG 2.2 자동 진단 항목</h2>
     <table>
-      <thead><tr><th scope="col">KWCAG 2.2 항목</th><th scope="col">규칙 ID</th><th scope="col">담당</th><th scope="col">판정</th><th scope="col">비고 및 개선 가이드</th></tr></thead>
+      <thead><tr><th scope="col">원칙</th><th scope="col">KWCAG 2.2 검사항목 (33개)</th><th scope="col">사전 판정</th><th scope="col">근거 및 안내</th></tr></thead>
       <tbody>${rows}</tbody>
-    </table>
-    <h2>2. WA 품질인증 필수 수동 심사 항목</h2>
-    <table>
-      <thead><tr><th scope="col">KWCAG 2.2 항목</th><th scope="col">검증 내용</th><th scope="col">구분</th></tr></thead>
-      <tbody>${manualRows}</tbody>
     </table>
   </main>
 </body>
@@ -173,6 +238,5 @@ export function generateCsvReport(auditResult, { lang = 'en' } = {}) {
       fix
     ].map(escCsv).join(','));
   }
-  // UTF-8 BOM for clean Excel opening with Korean/Japanese/Chinese text
   return `\uFEFF${lines.join('\n')}\n`;
 }

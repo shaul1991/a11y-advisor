@@ -2,6 +2,13 @@
 
 All notable changes to `a11y-advisor` will be documented in this file.
 
+## [0.3.1] - 2026-12-09
+
+### Fixed (Standards Accuracy Audit)
+- **KWCAG 2.2 (KS X OT0003) exact 33-item alignment:** Fixed misnumbered mappings (`4.1.2` removed → `4.2.1 웹 애플리케이션 접근성 준수`; `2.4.4 링크` → `2.4.3 적절한 링크 텍스트`; `1.3.1 정보와 관계` → `1.3.2 콘텐츠의 선형구조`; `1.4.4 텍스트 크기 조정` → `WCAG 1.4.4 준용 권장`). Updated `--kwcag-report` to render all **33 official KWCAG 2.2 criteria** (`KWCAG_22_ITEMS`) distinguishing automated checks from mandatory manual evaluations.
+- **ITI VPAT® 2.5 format compliance:** Restructured `--vpat` into official ITI VPAT 2.5 sections (Product Info, Applicable Standards, official 5 Terms definitions, Level A / Level AA 3-column `Criteria | Conformance Level | Remarks and Explanations` tables) and stopped using `Not Evaluated` on Level A/AA rows (ITI restricts `Not Evaluated` strictly to Level AAA).
+- **JIS X 8341-3:2016 & EN 301 549 version accuracy:** Marked WCAG 2.2 SC `2.5.8 Target Size (Minimum)` accurately as not present in JIS X 8341-3:2016 (WCAG 2.0 equivalent) and tied to EN 301 549 V4.1.1 (not V3.2.1).
+
 ## [0.3.0] - 2026-12-09
 
 ### Added — Enterprise-Grade Features, 100% Free (MIT)

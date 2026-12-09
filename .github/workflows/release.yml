@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: "Publish package to npm (OIDC Trusted Publishing or NPM_TOKEN)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+      - name: Verify tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION="$(node -p 'require("./package.json").version')"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag v$TAG_VERSION does not match package.json version $PKG_VERSION" >&2
+            exit 1
+          fi
+      - name: Publish to npm
+        if: github.event_name == 'push' || inputs.publish_npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          PKG_VERSION="$(node -p 'require("./package.json").version')"
+          if npm view "a11y-advisor@$PKG_VERSION" version >/dev/null 2>&1; then
+            echo "a11y-advisor@$PKG_VERSION is already published on npm; skipping publish."
+          elif [ -n "${NODE_AUTH_TOKEN:-}" ]; then
+            npm publish --provenance --access public
+          else
+            npm publish --provenance --access public || echo "::warning::npm publish skipped/failed — configure NPM_TOKEN secret or npm OIDC Trusted Publishing for first release."
+          fi
+      - name: Create or update GitHub Release and upload Chrome Extension zip
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "GitHub Release $GITHUB_REF_NAME already exists."
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "a11y-advisor $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
+          (cd extension && zip -r ../a11y-advisor-chrome-extension.zip . -x "*.DS_Store" "__MACOSX/*")
+          gh release upload "$GITHUB_REF_NAME" a11y-advisor-chrome-extension.zip --clobber

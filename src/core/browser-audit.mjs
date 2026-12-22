@@ -4,7 +4,11 @@ import { validatePublicUrl } from './fetch-safe.mjs';
 import { RULES } from './standards.mjs';
 import { summarizeFindings } from './html-audit.mjs';
 
+<<<<<<< HEAD
 const AUDIT_DOM_PATH = new URL('../../extension/audit-dom.js', import.meta.url);
+=======
+const AUDIT_DOM_PATH = new URL('../../extensions/chrome/audit-dom.js', import.meta.url);
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
 async function auditPage(page, scriptSource, browserState) {
   const raw = await page.evaluate(scriptSource);

@@ -10,4 +10,8 @@ const output = [
   'export const WEIGHT = ' + JSON.stringify(SEVERITY_WEIGHT, null, 2) + ';',
   ''
 ].join('\n');
+<<<<<<< HEAD
 await writeFile(new URL('../extension/rule-meta.js', import.meta.url), output);
+=======
+await writeFile(new URL('../extensions/chrome/rule-meta.js', import.meta.url), output);
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)

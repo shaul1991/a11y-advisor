@@ -68,7 +68,11 @@ jobs:
           else
             npm publish "$RUNNER_TEMP/a11y-advisor-$PKG_VERSION.tgz" --provenance --access public
           fi
+<<<<<<< HEAD
       - name: Create or update GitHub Release and upload Chrome Extension zip
+=======
+      - name: Create or update GitHub Release and upload browser extension archives
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,8 +84,14 @@ jobs:
               --title "a11y-advisor $GITHUB_REF_NAME" \
               --generate-notes
           fi
+<<<<<<< HEAD
           (cd extension && zip -r ../a11y-advisor-chrome-extension.zip . -x "*.DS_Store" "__MACOSX/*")
           gh release upload "$GITHUB_REF_NAME" a11y-advisor-chrome-extension.zip --clobber
+=======
+          (cd extensions/chrome && zip -r ../../a11y-advisor-chrome-extension.zip . -x "*.DS_Store" "__MACOSX/*")
+          (cd extensions/firefox && zip -r ../../a11y-advisor-firefox-extension.zip . -x "*.DS_Store" "__MACOSX/*")
+          gh release upload "$GITHUB_REF_NAME" a11y-advisor-chrome-extension.zip a11y-advisor-firefox-extension.zip --clobber
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
   publish-registry:
     needs: publish

@@ -1,6 +1,10 @@
 # a11y-advisor
 
+<<<<<<< HEAD
 > **API 키 없이 무료로 쓰는 웹 접근성(a11y) 자동 감사 CLI · 로컬 MCP 서버 · 실시간 DOM Chrome Extension — WCAG 2.2 · KWCAG 2.2 · EAA · 미국 ADA · 일본 JIS X 8341-3 매핑 및 AI 컨설팅 프롬프트 생성**
+=======
+> **API 키 없이 무료로 쓰는 웹 접근성(a11y) 자동 감사 CLI · 로컬 MCP 서버 · 실시간 DOM Chrome / Firefox Extension — WCAG 2.2 · KWCAG 2.2 · EAA · 미국 ADA · 일본 JIS X 8341-3 매핑 및 AI 컨설팅 프롬프트 생성**
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
 [English README](./README.md) · [자매 프로젝트: search-visibility](https://search-visibility.js.org/)
 
@@ -12,7 +16,11 @@
 
 - **글로벌·로컬 5대 규제 자동 매핑:** 모든 위반 항목을 **WCAG 2.2 (AA)**, **한국 KWCAG 2.2**, **유럽 EAA (EN 301 549)**, **미국 ADA 소송 리스크**, **일본 JIS X 8341-3**에 매핑합니다.
 - **외부 API 키 불필요 (100% 로컬 실행):** 런타임 외부 의존성 0개. 개발자·디자이너·콘텐츠 역할별 액션과 **수동 검토 체크리스트**까지 포함한 **AI 컨설팅 프롬프트**를 즉시 생성해 Claude Code · Codex · Cursor · ChatGPT에 바로 붙여넣을 수 있습니다.
+<<<<<<< HEAD
 - **실시간 DOM Chrome Extension (MV3):** 실제 렌더링된 화면에서 **명도 대비(4.5:1 / 3:1)**, **WCAG 2.2 터치 타깃 크기(24×24px)**를 실측하고, 페이지 위 위반 요소를 빨간 테두리로 하이라이트합니다.
+=======
+- **실시간 DOM 브라우저 확장 프로그램 (MV3):** Chrome과 Firefox에서 실제 렌더링된 화면의 **명도 대비(4.5:1 / 3:1)**, **WCAG 2.2 터치 타깃 크기(24×24px)**를 실측하고 위반 요소를 하이라이트합니다.
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 - **로컬 MCP 서버 내장:** Claude Code · Codex · Cursor에 `a11y-advisor mcp`를 연결하면 코딩 에이전트가 직접 접근성을 검사하고 로컬 코드를 패치할 수 있습니다.
 
 ---
@@ -82,11 +90,29 @@ JSON의 `initialAudit`에 진입 시점의 결과가, 최상위 `findings`와 `s
 - `compare_audits`: 두 검사 결과 비교
 - `get_standard_mapping`: `wcag` · `kwcag` · `eaa` · `ada` · `jis` 기준별 규칙 매핑 조회
 
+<<<<<<< HEAD
 ### 3. Chrome Extension (MV3)
 
 1. `chrome://extensions`에서 **개발자 모드**를 켭니다.
 2. **압축해제된 확장 프로그램을 로드합니다**를 클릭하고 `extension/` 폴더를 선택합니다.
 3. 아무 웹페이지에서 아이콘을 클릭하면 실제 렌더링 DOM · 명도 대비 · 타깃 크기 실측, 요소 하이라이트, AI 컨설팅 프롬프트 복사를 바로 사용할 수 있습니다.
+=======
+### 3. 브라우저 확장 프로그램 (MV3)
+
+[최신 GitHub 릴리스](https://github.com/shaul1991/a11y-advisor/releases/latest)에서 Chrome과 Firefox용 압축 파일을 내려받을 수 있습니다.
+
+#### Chrome
+
+1. `chrome://extensions`에서 **개발자 모드**를 켭니다.
+2. **압축해제된 확장 프로그램을 로드합니다**를 클릭하고 `extensions/chrome/` 폴더를 선택하거나 릴리스의 `a11y-advisor-chrome-extension.zip`을 압축 해제해 선택합니다.
+3. 웹페이지에서 `a11y-advisor` 아이콘을 클릭해 DOM 접근성을 검사하고, 문제 요소를 강조 표시하며, AI 컨설팅 프롬프트를 복사합니다.
+
+#### Firefox
+
+1. `about:debugging#/runtime/this-firefox`를 엽니다.
+2. **임시 부가 기능 로드…**를 클릭하고 `extensions/firefox/manifest.json` 또는 릴리스에서 압축 해제한 Firefox 폴더의 `manifest.json`을 선택합니다.
+3. 웹페이지에서 아이콘을 클릭해 DOM 접근성을 검사하고 문제 요소를 강조 표시하며 보고서를 복사합니다.
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
 ---
 

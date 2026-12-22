@@ -1,10 +1,20 @@
 # a11y-advisor
 
+<<<<<<< HEAD
 > Free, zero-key web accessibility (a11y) audit CLI, site crawler, local stdio MCP server, live web checklist, and Chrome Extension mapped to WCAG 2.2 AA, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.
 
 ## Key Links
 - [Live Accessibility Checklist](https://a11y-advisor.js.org/): Audit any public URL without installation and copy AI remediation prompts.
 - [GitHub Repository](https://github.com/shaul1991/a11y-advisor): Source code, CLI, MCP server, and MV3 Chrome Extension.
+=======
+> Free, zero-key web accessibility (a11y) audit CLI, site crawler, local stdio MCP server, live web checklist, and Chrome and Firefox extensions mapped to WCAG 2.2 AA, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.
+
+## Key Links
+- [Live Accessibility Checklist](https://a11y-advisor.js.org/): Audit any public URL without installation and copy AI remediation prompts.
+- [GitHub Repository](https://github.com/shaul1991/a11y-advisor): Source code, CLI, MCP server, and MV3 Chrome and Firefox extensions.
+- [Chrome Extension](https://github.com/shaul1991/a11y-advisor/releases/latest/download/a11y-advisor-chrome-extension.zip): Download the Chrome extension archive.
+- [Firefox Extension](https://github.com/shaul1991/a11y-advisor/releases/latest/download/a11y-advisor-firefox-extension.zip): Download the Firefox extension archive.
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 - [npm Package](https://www.npmjs.com/package/a11y-advisor): Run via `npx a11y-advisor check <url>` or `npx a11y-advisor mcp`.
 - [Full Reference](https://a11y-advisor.js.org/llms-full.txt): Complete rule list, CLI flags, and MCP tool schemas.
 - [Sister Project: search-visibility](https://search-visibility.js.org/): Free SEO & AI Search (GEO) visibility toolkit.

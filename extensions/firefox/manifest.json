@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "a11y-advisor: Live Accessibility Audit",
+  "short_name": "a11y-advisor",
+  "version": "0.3.3",
+  "description": "Audit live pages for WCAG 2.2, KWCAG 2.2, EAA, ADA and JIS contrast, target size and DOM accessibility, then copy a report.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "a11y-advisor",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "a11y-advisor@example.org",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

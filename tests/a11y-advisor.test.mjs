@@ -4,6 +4,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+<<<<<<< HEAD
+=======
+import { fileURLToPath } from 'node:url';
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 import { auditHtml } from '../src/core/html-audit.mjs';
 import { generateConsultingPrompt, renderHtmlReport } from '../src/core/consulting.mjs';
 import { validatePublicUrl, isPrivateIp } from '../src/core/fetch-safe.mjs';
@@ -11,7 +15,11 @@ import { RULES, STANDARDS, listRulesByStandard } from '../src/core/standards.mjs
 import { handleRpcMessage } from '../src/mcp/server.mjs';
 
 const execFileAsync = promisify(execFile);
+<<<<<<< HEAD
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
+=======
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
 test('clean accessible HTML document scores 100 with zero findings', () => {
   const html = `<!doctype html>
@@ -166,6 +174,11 @@ test('Cloudflare Worker serves landing HTML, blocks SSRF, and audits posted HTML
   assert.equal(homeRes.status, 200);
   const homeHtml = await homeRes.text();
   assert.match(homeHtml, /a11y-advisor/);
+<<<<<<< HEAD
+=======
+  assert.match(homeHtml, /a11y-advisor-chrome-extension\.zip/);
+  assert.match(homeHtml, /a11y-advisor-firefox-extension\.zip/);
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
   const ssrfRes = await worker.fetch(new Request('https://a11y-advisor-web.test/api/audit?url=http://127.0.0.1/'));
   assert.equal(ssrfRes.status, 400);
@@ -203,6 +216,7 @@ test('MCP JSON-RPC handler supports initialize, tools/list, audit_html, and get_
   assert.match(parsed.consultingPrompt, /KWCAG 2\.2/);
 });
 
+<<<<<<< HEAD
 test('Chrome Extension manifest meets MV3 and Chrome Web Store 132-char description limit', async () => {
   const raw = await fs.readFile(path.join(ROOT, 'extension/manifest.json'), 'utf8');
   const manifest = JSON.parse(raw);
@@ -210,6 +224,20 @@ test('Chrome Extension manifest meets MV3 and Chrome Web Store 132-char descript
   assert.ok(manifest.description.length <= 132, `Description too long: ${manifest.description.length}`);
   assert.deepEqual(manifest.permissions, ['activeTab', 'scripting']);
   assert.equal(manifest.icons['128'], 'icons/icon-128.png');
+=======
+test('browser extension manifests meet Chrome and Firefox requirements', async () => {
+  const chrome = JSON.parse(await fs.readFile(path.join(ROOT, 'extensions/chrome/manifest.json'), 'utf8'));
+  const firefox = JSON.parse(await fs.readFile(path.join(ROOT, 'extensions/firefox/manifest.json'), 'utf8'));
+  assert.equal(chrome.manifest_version, 3);
+  assert.ok(chrome.description.length <= 132, `Description too long: ${chrome.description.length}`);
+  assert.deepEqual(chrome.permissions, ['activeTab', 'scripting']);
+  assert.equal(chrome.icons['128'], 'icons/icon-128.png');
+  assert.equal(firefox.manifest_version, 3);
+  assert.ok(firefox.browser_specific_settings.gecko.id);
+  assert.deepEqual(firefox.browser_specific_settings.gecko.data_collection_permissions.required, ['none']);
+  assert.deepEqual(firefox.permissions, chrome.permissions);
+  assert.equal(firefox.icons['128'], chrome.icons['128']);
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 });
 
 test('CLI check runs on docs/index.html and passes CI gate with score 100', async () => {

@@ -2,7 +2,11 @@
   "name": "a11y-advisor",
   "mcpName": "io.github.shaul1991/a11y-advisor",
   "version": "0.3.3",
+<<<<<<< HEAD
   "description": "Free, zero-key web accessibility (WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS) audit CLI, local stdio MCP server, Chrome Extension, and AI consulting prompt generator.",
+=======
+  "description": "Free, zero-key web accessibility (WCAG 2.2 / KWCAG 2.2 / EAA / ADA / JIS) audit CLI, local stdio MCP server, Chrome and Firefox extensions, and AI consulting prompt generator.",
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -25,14 +29,23 @@
     "mcp",
     "ai-consulting",
     "cli",
+<<<<<<< HEAD
     "chrome-extension"
+=======
+    "chrome-extension",
+    "firefox-extension"
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
   ],
   "bin": {
     "a11y-advisor": "bin/a11y-advisor.mjs"
   },
   "files": [
     "bin/*.mjs",
+<<<<<<< HEAD
     "extension/audit-dom.js",
+=======
+    "extensions/chrome/audit-dom.js",
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
     "src/**/*.mjs",
     "README.md",
     "README.ko.md",

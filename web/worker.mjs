@@ -74,7 +74,11 @@ export function renderSitemapXml(siteOrigin) {
 }
 
 export function renderLlmsTxt(siteOrigin) {
+<<<<<<< HEAD
   return `# a11y-advisor\n\n> Free, zero-key web accessibility (a11y) audit CLI, site crawler, local stdio MCP server, live web checklist, and Chrome Extension mapped to WCAG 2.2 AA, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.\n\n## Key Links\n- [Live Accessibility Checklist](${siteOrigin}/): Audit any public URL without installation and copy AI remediation prompts.\n- [GitHub Repository](https://github.com/shaul1991/a11y-advisor): Source code, CLI, MCP server, and MV3 Chrome Extension.\n- [npm Package](https://www.npmjs.com/package/a11y-advisor): Run via \`npx a11y-advisor check <url>\` or \`npx a11y-advisor mcp\`.\n- [Full Reference](${siteOrigin}/llms-full.txt): Complete rule list, CLI flags, and MCP tool schemas.\n- [Sister Project: search-visibility](https://search-visibility.js.org/): Free SEO & AI Search (GEO) visibility toolkit.\n`;
+=======
+  return `# a11y-advisor\n\n> Free, zero-key web accessibility (a11y) audit CLI, site crawler, local stdio MCP server, live web checklist, and Chrome and Firefox extensions mapped to WCAG 2.2 AA, KWCAG 2.2, EAA (EN 301 549), US ADA, and JIS X 8341-3.\n\n## Key Links\n- [Live Accessibility Checklist](${siteOrigin}/): Audit any public URL without installation and copy AI remediation prompts.\n- [GitHub Repository](https://github.com/shaul1991/a11y-advisor): Source code, CLI, MCP server, and MV3 Chrome and Firefox extensions.\n- [Chrome Extension](https://github.com/shaul1991/a11y-advisor/releases/latest/download/a11y-advisor-chrome-extension.zip): Download the Chrome extension archive.\n- [Firefox Extension](https://github.com/shaul1991/a11y-advisor/releases/latest/download/a11y-advisor-firefox-extension.zip): Download the Firefox extension archive.\n- [npm Package](https://www.npmjs.com/package/a11y-advisor): Run via \`npx a11y-advisor check <url>\` or \`npx a11y-advisor mcp\`.\n- [Full Reference](${siteOrigin}/llms-full.txt): Complete rule list, CLI flags, and MCP tool schemas.\n- [Sister Project: search-visibility](https://search-visibility.js.org/): Free SEO & AI Search (GEO) visibility toolkit.\n`;
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 }
 
 export function renderLlmsFullTxt(siteOrigin) {
@@ -86,7 +90,11 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
   const ogImage = `${assetBase.replace(/\/$/, '')}/og-image.png`;
   const iconUrl = `${assetBase.replace(/\/$/, '')}/icon-128.png`;
   const pageTitle = 'a11y-advisor — Free Web Accessibility Audit & AI Consulting (WCAG · KWCAG · EAA · ADA · JIS)';
+<<<<<<< HEAD
   const pageDesc = 'Free, zero-key web accessibility audit checklist, CLI, site crawler, local MCP server, and Chrome Extension mapped to WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS.';
+=======
+  const pageDesc = 'Free, zero-key web accessibility audit checklist, CLI, site crawler, local MCP server, and Chrome and Firefox extensions mapped to WCAG 2.2, KWCAG 2.2, EAA, ADA, and JIS.';
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -178,6 +186,10 @@ export function renderLandingHtml({ apiBase = '', siteOrigin = 'https://a11y-adv
         <option value="es">Español</option>
       </select>
       <a class="btn sec" href="https://github.com/shaul1991/a11y-advisor/releases/latest/download/a11y-advisor-chrome-extension.zip">Chrome Extension (.zip)</a>
+<<<<<<< HEAD
+=======
+      <a class="btn sec" href="https://github.com/shaul1991/a11y-advisor/releases/latest/download/a11y-advisor-firefox-extension.zip">Firefox Extension (.zip)</a>
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
       <a class="btn sec" href="https://github.com/shaul1991/a11y-advisor">GitHub</a>
     </div>
   </header>

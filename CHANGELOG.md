@@ -38,7 +38,11 @@ All notable changes to `a11y-advisor` will be documented in this file.
 - **Optional Live Browser Audit (`--browser`):** Runs shared live-DOM contrast (4.5:1 / 3:1) and WCAG 2.2 target-size (24×24px) checks via local Playwright when installed, while keeping zero runtime dependencies by default.
 - **5-Language Support (`en`, `ko`, `ja`, `zh`, `es`):** Full localization for rule titles, fixes, AI consulting prompts, manual checklists, and Web UI.
 - **4 Additional Accessibility Rules (26 total):** `dialog-accessible`, `form-error-describedby`, `aria-valid-role`, `meta-refresh-redirect`.
+<<<<<<< HEAD
 - **Chrome Extension Icons (`16/48/128px PNG`):** Official icons wired into `extension/manifest.json`.
+=======
+- **Chrome Extension Icons (`16/48/128px PNG`):** Official icons wired into `extensions/chrome/manifest.json`.
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 - **Ecosystem Integrations:** `.claude-plugin/` marketplace manifests and automated official **MCP Registry** publishing in `release.yml`.
 
 ## [0.1.0] - 2026-12-09

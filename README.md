@@ -1,6 +1,10 @@
 # a11y-advisor
 
+<<<<<<< HEAD
 > **Free, zero-key Web Accessibility (a11y) audit CLI, local stdio MCP server, and live-DOM Chrome Extension — with AI consulting prompts mapped to WCAG 2.2, KWCAG 2.2, EAA, US ADA, and JIS X 8341-3.**
+=======
+> **Free, zero-key Web Accessibility (a11y) audit CLI, local stdio MCP server, and live-DOM Chrome and Firefox extensions — with AI consulting prompts mapped to WCAG 2.2, KWCAG 2.2, EAA, US ADA, and JIS X 8341-3.**
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
 [한국어 문서 (README.ko.md)](./README.ko.md) · [Sister Project: search-visibility](https://search-visibility.js.org/)
 
@@ -12,7 +16,11 @@ Use this public beta to find accessibility issues during development. The score 
 
 - **5 Compliance Standards Mapped:** Every violation maps to **WCAG 2.2 (AA)**, **KWCAG 2.2 (Korea)**, **EAA / EN 301 549 (EU)**, **US ADA litigation risk**, and **JIS X 8341-3 (Japan)**.
 - **Zero API Keys Required:** Runs 100% locally with zero runtime dependencies. Generates structured **AI consulting prompts** (with Before/After remediation guidance, owner-role breakdown, and a manual verification checklist) ready to paste into **Claude Code, Codex, Cursor, or ChatGPT**.
+<<<<<<< HEAD
 - **Live DOM Chrome Extension (MV3):** Measures real **computed color contrast (4.5:1 / 3:1)**, **WCAG 2.2 SC 2.5.8 touch target size (24×24px)**, and **highlights violating elements** directly on the page.
+=======
+- **Live DOM browser extensions (MV3):** Available for Chrome and Firefox. They measure real **computed color contrast (4.5:1 / 3:1)**, **WCAG 2.2 SC 2.5.8 touch target size (24×24px)**, and **highlight violating elements** directly on the page.
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 - **Built-in Local MCP Server:** Plug `a11y-advisor mcp` into Claude Code, Codex, or Cursor so your coding agent can audit URLs/HTML and patch accessibility bugs directly in your workspace.
 
 ---
@@ -84,11 +92,29 @@ Available MCP tools:
 - `compare_audits`: Compare two audit results.
 - `get_standard_mapping`: Query rule mappings across `wcag`, `kwcag`, `eaa`, `ada`, and `jis`.
 
+<<<<<<< HEAD
 ### 3. Chrome Extension (MV3)
 
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` directory.
 3. Click the `a11y-advisor` toolbar icon on any page to inspect live DOM contrast, target size, highlight failing nodes, and copy the AI consulting prompt.
+=======
+### 3. Browser Extensions (MV3)
+
+Both browser builds are available from the [latest GitHub release](https://github.com/shaul1991/a11y-advisor/releases/latest).
+
+#### Chrome
+
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select the `extensions/chrome/` directory, or download `a11y-advisor-chrome-extension.zip` from the latest release and extract it first.
+3. Click the `a11y-advisor` toolbar icon on any page to inspect live DOM contrast and target size, highlight failing nodes, and copy the AI consulting prompt.
+
+#### Firefox
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and select `manifest.json` from the `extensions/firefox/` directory, or extract `a11y-advisor-firefox-extension.zip` from the latest release and select its `manifest.json`.
+3. Click the `a11y-advisor` toolbar icon on any page to inspect live DOM contrast and target size, highlight failing nodes, and copy the audit report.
+>>>>>>> 1d11f98 (Addition: Adding FireFox Extension Version)
 
 ---
 
